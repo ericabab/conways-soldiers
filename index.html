@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>康威士兵實驗室 · 100×100 跳格挑戰</title>
+  <meta name="description" content="100×100 康威士兵（Conway's Soldiers）互動跳棋實驗室：基準線在第95列、下方放滿9500顆棋子，挑戰跳躍至上方五格遠的目標線，內建黃金比例勢能儀與經典示範。" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--background, #0c0f16);
+      color: var(--foreground, #eef2f7);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Local standalone light-mode override via data-local-theme (never uses :root color fallbacks) */
+    body[data-local-theme="light"] {
+      background: #f4f2ec;
+      color: #19202c;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 520px;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--card, #121620);
+      border-bottom: 1px solid var(--border, #232b3c);
+      flex-shrink: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    body[data-local-theme="light"] .topbar {
+      background: #ffffff;
+      border-bottom-color: #dcd8ce;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffbe7b, #ef8b38 68%, #b95a14);
+      box-shadow: 0 0 0 2px rgba(241, 148, 67, 0.22);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted-foreground, #8a96ad);
+      white-space: nowrap;
+    }
+    body[data-local-theme="light"] .brand-sub {
+      color: #5f6b7d;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--background, #0c0f16);
+      border: 1px solid var(--border, #232b3c);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    body[data-local-theme="light"] .segmented {
+      background: #edeae2;
+      border-color: #d6d1c6;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted-foreground, #8a96ad);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    body[data-local-theme="light"] .seg-btn {
+      color: #556173;
+    }
+    .seg-btn.active {
+      background: var(--card, #1d2433);
+      color: var(--foreground, #ffffff);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    body[data-local-theme="light"] .seg-btn.active {
+      background: #ffffff;
+      color: #161c26;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid var(--border, #273145);
+      background: var(--card, #171d2a);
+      color: var(--foreground, #e8edf5);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+    body[data-local-theme="light"] .btn {
+      background: #ffffff;
+      border-color: #d5d0c4;
+      color: #1f2735;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #f19443;
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn.toggled {
+      background: rgba(241, 148, 67, 0.16);
+      border-color: #f19443;
+      color: #f6ad67;
+    }
+    body[data-local-theme="light"] .btn.toggled {
+      background: rgba(224, 122, 34, 0.14);
+      border-color: #d9731e;
+      color: #b55407;
+    }
+    .btn.accent {
+      background: #e68635;
+      border-color: #e68635;
+      color: #0e1118;
+    }
+    .btn.accent:hover:not(:disabled) {
+      background: #f19443;
+      border-color: #f19443;
+    }
+
+    /* Main workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #080a0f;
+    }
+
+    canvas#board {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#board.cursor-pointer { cursor: pointer; }
+    canvas#board.cursor-grabbing { cursor: grabbing; }
+    canvas#board.cursor-crosshair { cursor: crosshair; }
+
+    /* Floating HUD overlays */
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: rgba(14, 18, 28, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #edf1f8;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    }
+    body[data-local-theme="light"] .hud-pill {
+      background: rgba(255, 255, 255, 0.9);
+      border-color: rgba(25, 32, 44, 0.12);
+      color: #19202c;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    .hud-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .hud-label {
+      color: #8f9bb3;
+      font-size: 11px;
+    }
+    body[data-local-theme="light"] .hud-label {
+      color: #627084;
+    }
+    .hud-val {
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .hud-val.highlight {
+      color: #f6ad55;
+    }
+    body[data-local-theme="light"] .hud-val.highlight {
+      color: #c9620d;
+    }
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    body[data-local-theme="light"] .hud-sep {
+      background: rgba(25, 32, 44, 0.14);
+    }
+
+    /* Toast banner for milestones / notifications */
+    .toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(19, 25, 38, 0.94);
+      border: 1px solid rgba(241, 148, 67, 0.55);
+      color: #ffd7aa;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 15;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom-left Camera Controls */
+    .hud-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 5;
+      flex-wrap: wrap;
+    }
+    .cam-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(14, 18, 28, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    }
+    body[data-local-theme="light"] .cam-group {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(25, 32, 44, 0.12);
+    }
+    .cam-btn {
+      border: none;
+      background: transparent;
+      color: #dce4f0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    body[data-local-theme="light"] .cam-btn {
+      color: #263042;
+    }
+    .cam-btn:hover {
+      background: rgba(241, 148, 67, 0.18);
+      color: #ffb870;
+    }
+    body[data-local-theme="light"] .cam-btn:hover {
+      color: #b85609;
+    }
+    .zoom-readout {
+      padding: 0 6px;
+      font-size: 11px;
+      color: #8f9bb3;
+      font-variant-numeric: tabular-nums;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    /* Bottom-right Minimap */
+    .minimap-box {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      padding: 6px;
+      border-radius: 9px;
+      background: rgba(14, 18, 28, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    body[data-local-theme="light"] .minimap-box {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(25, 32, 44, 0.14);
+    }
+    .minimap-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8f9bb3;
+      padding: 0 2px;
+    }
+    canvas#minimap {
+      width: 116px;
+      height: 116px;
+      display: block;
+      border-radius: 4px;
+      cursor: crosshair;
+      image-rendering: pixelated;
+    }
+
+    /* Right Lab Panel */
+    .sidebar {
+      width: 296px;
+      flex-shrink: 0;
+      background: var(--card, #121620);
+      border-left: 1px solid var(--border, #232b3c);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 12;
+    }
+    body[data-local-theme="light"] .sidebar {
+      background: #faf9f6;
+      border-left-color: #dcd8ce;
+    }
+
+    .panel-section {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border, #202838);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    body[data-local-theme="light"] .panel-section {
+      border-bottom-color: #e4e0d7;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--muted-foreground, #96a3ba);
+    }
+    body[data-local-theme="light"] .section-title {
+      color: #556173;
+    }
+
+    .potential-card {
+      background: var(--background, #0c0f16);
+      border: 1px solid var(--border, #232b3c);
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    body[data-local-theme="light"] .potential-card {
+      background: #ffffff;
+      border-color: #dedad0;
+    }
+
+    .pot-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pot-number {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #f6ad55;
+    }
+    body[data-local-theme="light"] .pot-number {
+      color: #c8600a;
+    }
+    .pot-limit {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted-foreground, #8a96ad);
+    }
+
+    .pot-bar-track {
+      height: 7px;
+      width: 100%;
+      background: rgba(130, 148, 178, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .pot-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d97724, #f6ad55);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .pot-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted-foreground, #8f9bb3);
+      font-variant-numeric: tabular-nums;
+    }
+    body[data-local-theme="light"] .pot-meta {
+      color: #5d6a7c;
+    }
+
+    .delta-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(130, 148, 178, 0.12);
+      color: var(--muted-foreground, #a5b1c7);
+    }
+    .delta-badge.conserved {
+      background: rgba(52, 211, 153, 0.13);
+      color: #4ade80;
+    }
+    body[data-local-theme="light"] .delta-badge.conserved {
+      color: #15803d;
+    }
+    .delta-badge.lost {
+      background: rgba(248, 113, 113, 0.13);
+      color: #f87171;
+    }
+    body[data-local-theme="light"] .delta-badge.lost {
+      color: #b91c1c;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border, #252f42);
+      background: var(--background, #0d1119);
+      color: var(--foreground, #eaf0f8);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    body[data-local-theme="light"] .preset-btn {
+      background: #ffffff;
+      border-color: #dcd8ce;
+      color: #1c2432;
+    }
+    .preset-btn:hover {
+      border-color: #f19443;
+    }
+    .preset-btn.active {
+      border-color: #f19443;
+      background: rgba(241, 148, 67, 0.12);
+    }
+    .preset-btn.full-span {
+      grid-column: 1 / -1;
+    }
+    .preset-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .preset-desc {
+      font-size: 11px;
+      color: var(--muted-foreground, #8a96ad);
+    }
+    body[data-local-theme="light"] .preset-desc {
+      color: #606e82;
+    }
+
+    /* Demo playback box */
+    .demo-box {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: rgba(241, 148, 67, 0.09);
+      border: 1px solid rgba(241, 148, 67, 0.35);
+    }
+    .demo-box.visible {
+      display: flex;
+    }
+    .demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .demo-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8b775;
+    }
+    body[data-local-theme="light"] .demo-title {
+      color: #b45309;
+    }
+    .demo-step {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted-foreground, #9aa6bd);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted-foreground, #a2aec4);
+      cursor: pointer;
+    }
+    body[data-local-theme="light"] .check-row {
+      color: #4b5768;
+    }
+    .check-row input {
+      accent-color: #f19443;
+      cursor: pointer;
+    }
+
+    .tips-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--muted-foreground, #8f9bb3);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    body[data-local-theme="light"] .tips-list {
+      color: #5b6779;
+    }
+
+    /* Drawer toggle on mobile */
+    .mobile-panel-btn {
+      display: none;
+    }
+
+    /* Proof Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card, #141925);
+      color: var(--foreground, #eef2f7);
+      border: 1px solid var(--border, #293449);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    body[data-local-theme="light"] .modal {
+      background: #ffffff;
+      color: #19202c;
+      border-color: #d8d4ca;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .modal p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted-foreground, #b2bdd2);
+    }
+    body[data-local-theme="light"] .modal p {
+      color: #465264;
+    }
+    .math-block {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--background, #0c0f16);
+      border: 1px solid var(--border, #232c3f);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #f6ba78;
+    }
+    body[data-local-theme="light"] .math-block {
+      background: #f5f3ed;
+      border-color: #ded9ce;
+      color: #9a4706;
+    }
+
+    @media (max-width: 860px) {
+      .brand-sub { display: none; }
+      .mobile-panel-btn { display: inline-flex; }
+      .sidebar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 288px;
+        max-width: 88vw;
+        transform: translateX(100%);
+        transition: transform 0.22s ease;
+        box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .minimap-box {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>康威士兵實驗室</h1>
+        <span class="brand-sub">100×100 · 第95列基準線 · 挑戰第5行</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="互動模式">
+          <button id="modePlay" class="seg-btn active" type="button">跳棋模式</button>
+          <button id="modeEdit" class="seg-btn" type="button">擺放棋子</button>
+        </div>
+
+        <button id="btnUndo" class="btn" type="button" title="復原 (Z / Ctrl+Z)" disabled>↩ 復原</button>
+        <button id="btnRedo" class="btn" type="button" title="重做 (Y / Ctrl+Y)" disabled>↪ 重做</button>
+        <button id="btnReset" class="btn" type="button" title="重置目前陣型 (R)">重置</button>
+        <button id="btnWeights" class="btn" type="button" title="在格子上顯示黃金比例權重 σᵈ">權重 σᵈ</button>
+        <button id="btnSound" class="btn toggled" type="button" title="開關音效">🔊 音效</button>
+        <button id="btnTheme" class="btn" type="button" title="切換棋盤亮暗配色">◐ 配色</button>
+        <button id="btnProof" class="btn" type="button">為什麼走不到？</button>
+        <button id="btnMobilePanel" class="btn mobile-panel-btn" type="button">實驗面板</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="board" aria-label="100×100 康威士兵棋盤"></canvas>
+
+        <!-- Top-left Live Telemetry -->
+        <div class="hud-top-left">
+          <div class="hud-pill">
+            <div class="hud-stat">
+              <span class="hud-label">最高到達</span>
+              <span class="hud-val highlight" id="hudMaxHeight">基準線 (0 / 5)</span>
+            </div>
+            <span class="hud-sep"></span>
+            <div class="hud-stat">
+              <span class="hud-label">跳躍步數</span>
+              <span class="hud-val" id="hudMoves">0</span>
+            </div>
+            <span class="hud-sep"></span>
+            <div class="hud-stat">
+              <span class="hud-label">場上棋子</span>
+              <span class="hud-val" id="hudPegs">9,500</span>
+            </div>
+            <span class="hud-sep"></span>
+            <div class="hud-stat">
+              <span class="hud-label">座標</span>
+              <span class="hud-val" id="hudCoord">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Bottom-left Camera Controls -->
+        <div class="hud-bottom-left">
+          <div class="cam-group">
+            <button id="btnZoomOut" class="cam-btn" type="button" title="縮小">−</button>
+            <span class="zoom-readout" id="zoomReadout">38px</span>
+            <button id="btnZoomIn" class="cam-btn" type="button" title="放大">+</button>
+          </div>
+          <div class="cam-group">
+            <button id="btnFocusFrontier" class="cam-btn" type="button">聚焦前線</button>
+            <button id="btnFitAll" class="cam-btn" type="button">100×100 全覽</button>
+            <button id="btnFocusHighest" class="cam-btn" type="button">追蹤最高兵</button>
+          </div>
+        </div>
+
+        <!-- Bottom-right 100×100 Minimap -->
+        <div class="minimap-box" id="minimapBox">
+          <div class="minimap-header">
+            <span>100×100 全圖</span>
+            <span id="minimapCoords">第95列基準線</span>
+          </div>
+          <canvas id="minimap" width="100" height="100" title="點擊或拖曳移動視角"></canvas>
+        </div>
+      </div>
+
+      <!-- Right Experimental Lab Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <section class="panel-section">
+          <div class="section-title">
+            <span>康威黃金比例勢能儀</span>
+            <span id="targetColLabel">目標：第 50 欄 · 五</span>
+          </div>
+
+          <div class="potential-card">
+            <div class="pot-row">
+              <span class="pot-number" id="potValue">0.999999999964</span>
+              <span class="pot-limit">/ 1.000000000000</span>
+            </div>
+            <div class="pot-bar-track">
+              <div class="pot-bar-fill" id="potBar" style="width: 99.9%"></div>
+            </div>
+            <div class="pot-meta">
+              <span>距離目標線門檻還差</span>
+              <strong id="potDeficit">3.55 × 10⁻¹¹</strong>
+            </div>
+            <div class="pot-row">
+              <span class="delta-badge" id="deltaBadge">準備就緒 · 點選第5行可切換目標欄</span>
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="chkAutoTarget" checked />
+            <span>自動鎖定最高前線棋子的目標欄位</span>
+          </label>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">
+            <span>實驗陣型與示範</span>
+          </div>
+
+          <div class="preset-grid">
+            <button class="preset-btn full-span active" id="presetFull" type="button">
+              <span class="preset-name">滿格大軍（9,500 顆棋子）</span>
+              <span class="preset-desc">第 1～95 列全滿，直接挑戰上方 5 格目標線</span>
+            </button>
+            <button class="preset-btn full-span" id="presetFullDemo4" type="button">
+              <span class="preset-name">在滿格大軍示範跳到第四行</span>
+              <span class="preset-desc">從 9,500 顆棋子開始，19 步精準跳到極限「四」</span>
+            </button>
+            <button class="preset-btn" id="presetD1" type="button">
+              <span class="preset-name">第一行 · 2 兵</span>
+              <span class="preset-desc">最少 1 步到達</span>
+            </button>
+            <button class="preset-btn" id="presetD2" type="button">
+              <span class="preset-name">第二行 · 4 兵</span>
+              <span class="preset-desc">最少 3 步到達</span>
+            </button>
+            <button class="preset-btn" id="presetD3" type="button">
+              <span class="preset-name">第三行 · 8 兵</span>
+              <span class="preset-desc">5 + 3 = 8（7 步）</span>
+            </button>
+            <button class="preset-btn" id="presetD4" type="button">
+              <span class="preset-name">第四行 · 20 兵</span>
+              <span class="preset-desc">極限解（19 步）</span>
+            </button>
+            <button class="preset-btn full-span" id="presetEmpty" type="button">
+              <span class="preset-name">空白棋盤（自訂實驗）</span>
+              <span class="preset-desc">切換至「擺放棋子」自由設計陣型</span>
+            </button>
+          </div>
+
+          <div class="demo-box" id="demoBox">
+            <div class="demo-row">
+              <span class="demo-title" id="demoTitle">自動示範</span>
+              <span class="demo-step" id="demoStep">0 / 19 步</span>
+            </div>
+            <div class="demo-row">
+              <button id="btnDemoPlay" class="btn accent" type="button" style="flex:1">▶ 自動播放</button>
+              <button id="btnDemoNext" class="btn" type="button">⏭ 下一步</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section" id="editOptionsSection">
+          <div class="section-title">
+            <span>實驗規則選項</span>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkAllowAbove" />
+            <span>擺放模式允許在基準線上方放置（沙盒測試）</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chkAutoSelect" checked />
+            <span>落地後若可連續跳躍，保持選取該棋子</span>
+          </label>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">
+            <span>操作方式</span>
+          </div>
+          <ul class="tips-list">
+            <li><strong>跳棋</strong>：點選棋子再點發光目標格，或直接<strong>拖曳棋子</strong>跳躍；選取後也可用方向鍵跳。</li>
+            <li><strong>移動視角</strong>：拖曳空白處、右鍵拖曳，或點右下角 100×100 全圖。</li>
+            <li><strong>縮放棋盤</strong>：滾輪縮放（可拉遠看整張 100×100 棋盤）。</li>
+            <li><strong>快捷鍵</strong>：<code>Z</code> 復原、<code>Y</code> 重做、<code>R</code> 重置、<code>Space</code>+拖曳平移。</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Proof Modal -->
+  <div class="modal-backdrop" id="proofModal" role="dialog" aria-modal="true" aria-labelledby="proofTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="proofTitle">為什麼就算擺滿一億個兵，也走不到第五行？</h2>
+        <button id="btnCloseProof" class="btn" type="button">關閉</button>
+      </div>
+      <p>
+        這是數學家約翰・康威（John Conway）在 1961 年提出的經典問題 <strong>Conway's Soldiers（康威士兵）</strong>。證明方式異常優雅——只要給棋盤上每一格分配一個「黃金比例權重」：
+      </p>
+      <div class="math-block">
+        令 σ = (√5 − 1) / 2 ≈ 0.6180339887，滿足核心恆等式：<br />
+        <strong>σ² + σ = 1</strong><br />
+        目標格（第五行某一格）距離 d = 0，權重為 σ⁰ = 1。<br />
+        其餘任何一格到目標格的曼哈頓距離為 d，權重為 <strong>σᵈ</strong>。
+      </div>
+      <p>
+        <strong>1. 每一次跳躍，總勢能永遠不會增加（ΔP ≤ 0）：</strong><br />
+        假設棋子往目標格靠近，從 d+2 跳過 d+1 落到 d，總勢能變化為
+        <code>σᵈ − σᵈ⁺¹ − σᵈ⁺² = σᵈ(1 − σ − σ²) = 0</code>（剛好守恆！）；若是橫向跨過或遠離目標，勢能只會嚴格減少（ΔP &lt; 0）。
+      </p>
+      <p>
+        <strong>2. 即使基準線下方「無限大」全放滿棋子，總勢能剛好等於 1：</strong><br />
+        基準線第 95 列距離第五行（第 100 列）正好 5 格，整個無限下半平面的總權重為
+        <code>(σ⁵ + 2σ⁴) / (1 − σ) = σ³ + 2σ² = σ + σ² = 1</code>。
+      </p>
+      <p>
+        <strong>3. 有限顆棋子永遠嚴格小於 1：</strong><br />
+        在我們這張 <strong>100×100 棋盤</strong>（下方 9,500 顆棋子全滿）中，初始總勢能是
+        <code>0.999999999964... &lt; 1</code>，永遠差了約 <code>3.55 × 10⁻¹¹</code>！因為目標格單獨一格就需要勢能 <code>1.0</code>，而跳躍永遠無法讓勢能上升，所以在有限步內<strong>絕對不可能到達第五行</strong>——但第四行（門檻內總勢能可達 1.618）最少只要 20 顆棋子就能達陣！
+      </p>
+      <p>
+        你可以點選工具列的<strong>「權重 σᵈ」</strong>，邊跳邊觀察每一跳如何完美遵守 <code>σᵈ⁺² + σᵈ⁺¹ = σᵈ</code>。
+      </p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // Constants & Board Geometry
+    // 100×100 grid:
+    //   c = 0..99  -> Column 1..100 (left to right)
+    //   r = 0..99  -> Row 1..100 (bottom to top)
+    //   Row 95 (r = 94) is the top row of the baseline soldier territory!
+    //   Baseline horizontal line separates r = 94 (Row 95) and r = 95 (Row 96).
+    //   Above baseline (5 rows):
+    //     r = 95 -> Row 96  (+1, 一)
+    //     r = 96 -> Row 97  (+2, 二)
+    //     r = 97 -> Row 98  (+3, 三)
+    //     r = 98 -> Row 99  (+4, 四 · 已知極限)
+    //     r = 99 -> Row 100 (+5, 五 · 目標線)
+    // =========================================================================
+    const GRID_SIZE = 100;
+    const BASELINE_ROW_IDX = 94; // 0-indexed -> Row 95 (95 rows below/on baseline: 0..94)
+    const TARGET_ROW_IDX = 99;   // 0-indexed -> Row 100 (+5 above baseline)
+    const CENTER_COL = 49;       // 0-indexed -> Column 50
+    const CN_HEIGHTS = ['', '一', '二', '三', '四', '五'];
+
+    const SIGMA = (Math.sqrt(5) - 1) / 2;
+    const MAX_DIST = 210;
+    const SIGMA_POW = new Float64Array(MAX_DIST);
+    SIGMA_POW[0] = 1;
+    for (let i = 1; i < MAX_DIST; i++) {
+      SIGMA_POW[i] = SIGMA_POW[i - 1] * SIGMA;
+    }
+
+    // Verified minimal formations & move sequences (relative to x=CENTER_COL, y=BASELINE_ROW_IDX)
+    // Every single move sequence also works directly on the full 9,500-soldier board!
+    const PRESET_SOLUTIONS = {
+      d1: {
+        title: '第一行示範（2兵 · 1步）',
+        pegs: [[0,0],[0,-1]],
+        moves: [[0,-1, 0,1]]
+      },
+      d2: {
+        title: '第二行示範（4兵 · 3步）',
+        pegs: [[0,0],[0,-1],[1,0],[2,0]],
+        moves: [[0,-1, 0,1], [2,0, 0,0], [0,0, 0,2]]
+      },
+      d3: {
+        title: '第三行示範（8兵 · 7步）',
+        pegs: [[-2,0],[-1,0],[0,0],[1,0],[2,0],[0,-1],[1,-1],[2,-1]],
+        moves: [
+          [0,-1, 0,1],
+          [-2,0, 0,0],
+          [0,0, 0,2],
+          [2,0, 0,0],
+          [2,-1, 0,-1],
+          [0,-1, 0,1],
+          [0,1, 0,3]
+        ]
+      },
+      d4: {
+        title: '第四行極限示範（20兵 · 19步）',
+        pegs: [
+          [-4,0],[-3,0],[-2,0],[-1,0],[0,0],[1,0],[2,0],[3,0],[4,0],
+          [-1,-1],[0,-1],[1,-1],[2,-1],[3,-1],
+          [-1,-2],[0,-2],[1,-2],[2,-2],
+          [0,-3],[2,-3]
+        ],
+        moves: [
+          [1,-1, 1,1],
+          [3,-1, 1,-1],
+          [2,-3, 2,-1],
+          [1,-2, 1,0],
+          [2,-1, 2,1],
+          [2,1, 0,1],
+          [4,0, 2,0],
+          [0,0, 0,2],
+          [-2,0, 0,0],
+          [-4,0, -2,0],
+          [-1,-2, -1,0],
+          [0,-1, 0,1],
+          [0,-3, 0,-1],
+          [2,0, 0,0],
+          [0,1, 0,3],
+          [0,-1, 0,1],
+          [-2,0, 0,0],
+          [0,0, 0,2],
+          [0,2, 0,4]
+        ]
+      }
+    };
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    const board = new Uint8Array(GRID_SIZE * GRID_SIZE);
+    let pegCount = 0;
+    let moveCount = 0;
+    let maxHeightReached = 0;
+    let currentPreset = 'full';
+    let mode = 'play'; // 'play' | 'edit'
+    let showWeights = false;
+    let soundEnabled = true;
+    let autoTargetCol = true;
+    let allowAboveEdit = false;
+    let autoSelectChain = true;
+    let targetCol = CENTER_COL;
+
+    // Theme: follows Antigravity host theme if light class present, otherwise dark studio (matching screenshot)
+    let localThemeOverride = null; // null | 'dark' | 'light'
+
+    // History for unlimited undo/redo
+    // Entries: { type: 'jump', c1, r1, mc, mr, c2, r2 } | { type: 'edit', changes: [{c,r,prev,next}] }
+    let undoStack = [];
+    let redoStack = [];
+
+    // Selection & hover
+    let selectedCell = null; // { c, r } | null
+    let validTargets = [];   // [{ c, r, mc, mr }]
+    let hoverCell = null;    // { c, r } | null
+
+    // Drag-to-jump or Pan state
+    let pointerState = null; // { id, kind, startX, startY, lastX, lastY, moved, srcC, srcR, curX, curY, editVal, editChanges }
+    let spaceHeld = false;
+
+    // Demo playback state
+    let activeDemo = null; // { title, moves: [[c1,r1,c2,r2],...], index: 0, timer: null }
+
+    // Visual animations
+    let jumpAnims = [];     // { c1, r1, mc, mr, c2, r2, t0, dur }
+    let popAnims = [];      // { c, r, t0, dur }
+    let floatTexts = [];    // { c, r, text, color, t0, dur }
+    let animFrameId = null;
+
+    // Potential distance bucket counts for exact 15-digit Kahan summation
+    const distCounts = new Int32Array(MAX_DIST);
+    let lastDeltaInfo = null; // { delta, exactZero, label }
+
+    // Camera (world units = grid cells, with cell (c, r) occupying x:[c, c+1], y:[99-r, 100-r] so Row 100 is at y=0!)
+    // World y = (GRID_SIZE - 1 - r) -> r=99 (Row 100) is worldY=0..1, r=94 (Row 95) is worldY=5..6, r=0 (Row 1) is worldY=99..100.
+    const cam = {
+      x: CENTER_COL + 0.5, // world X at viewport center
+      y: 7.5,              // world Y at viewport center (shows Row 100 down to ~Row 86)
+      cellPx: 38           // pixels per grid cell
+    };
+
+    // =========================================================================
+    // DOM References
+    // =========================================================================
+    const stageWrap = document.getElementById('stageWrap');
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimap');
+    const mctx = minimapCanvas.getContext('2d');
+    const minimapImgData = mctx.createImageData(GRID_SIZE, GRID_SIZE);
+
+    const hudMaxHeight = document.getElementById('hudMaxHeight');
+    const hudMoves = document.getElementById('hudMoves');
+    const hudPegs = document.getElementById('hudPegs');
+    const hudCoord = document.getElementById('hudCoord');
+    const zoomReadout = document.getElementById('zoomReadout');
+    const toastEl = document.getElementById('toast');
+
+    const potValueEl = document.getElementById('potValue');
+    const potBarEl = document.getElementById('potBar');
+    const potDeficitEl = document.getElementById('potDeficit');
+    const deltaBadgeEl = document.getElementById('deltaBadge');
+    const targetColLabel = document.getElementById('targetColLabel');
+
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+    const btnReset = document.getElementById('btnReset');
+    const btnWeights = document.getElementById('btnWeights');
+    const btnSound = document.getElementById('btnSound');
+    const btnTheme = document.getElementById('btnTheme');
+    const btnProof = document.getElementById('btnProof');
+    const btnMobilePanel = document.getElementById('btnMobilePanel');
+    const sidebar = document.getElementById('sidebar');
+
+    const modePlayBtn = document.getElementById('modePlay');
+    const modeEditBtn = document.getElementById('modeEdit');
+    const chkAutoTarget = document.getElementById('chkAutoTarget');
+    const chkAllowAbove = document.getElementById('chkAllowAbove');
+    const chkAutoSelect = document.getElementById('chkAutoSelect');
+
+    const demoBox = document.getElementById('demoBox');
+    const demoTitleEl = document.getElementById('demoTitle');
+    const demoStepEl = document.getElementById('demoStep');
+    const btnDemoPlay = document.getElementById('btnDemoPlay');
+    const btnDemoNext = document.getElementById('btnDemoNext');
+
+    const proofModal = document.getElementById('proofModal');
+    const btnCloseProof = document.getElementById('btnCloseProof');
+
+    const presetButtons = {
+      full: document.getElementById('presetFull'),
+      fullDemo4: document.getElementById('presetFullDemo4'),
+      d1: document.getElementById('presetD1'),
+      d2: document.getElementById('presetD2'),
+      d3: document.getElementById('presetD3'),
+      d4: document.getElementById('presetD4'),
+      empty: document.getElementById('presetEmpty')
+    };
+
+    // =========================================================================
+    // Sound Synthesizer (Web Audio API — zero external assets!)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playJumpSound(heightAbove) {
+      if (!soundEnabled) return;
+      const ac = getAudioCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+
+      // Tactile wooden stone click + warm harmonic pitch rising with height
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const baseFreq = heightAbove > 0 ? 320 + heightAbove * 75 : 260;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq * 1.15, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.075);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.095);
+
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    function playMilestoneSound(height) {
+      if (!soundEnabled) return;
+      const ac = getAudioCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const notes = height >= 4 ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+      notes.forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        const t = now + i * 0.06;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.08, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+    }
+
+    // =========================================================================
+    // Toast Notification
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, ms = 2400) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, ms);
+    }
+
+    // =========================================================================
+    // Theme Palette Helper
+    // =========================================================================
+    function isLightMode() {
+      if (localThemeOverride === 'light') return true;
+      if (localThemeOverride === 'dark') return false;
+      return document.documentElement.classList.contains('light');
+    }
+
+    function getBoardPalette() {
+      if (isLightMode()) {
+        return {
+          bgAbove: '#faf8f3',
+          bgBelow: '#e9eef6',
+          bgTargetRow: 'rgba(220, 88, 42, 0.09)',
+          bgRow4: 'rgba(217, 119, 6, 0.05)',
+          gridAbove: 'rgba(30, 41, 59, 0.13)',
+          gridBelow: 'rgba(30, 58, 95, 0.14)',
+          gridMajor: 'rgba(30, 41, 59, 0.24)',
+          baseline: '#1e293b',
+          targetLine: '#d94826',
+          labelColor: '#475569',
+          labelTarget: '#c2410c',
+          labelHeight: '#1e293b',
+          pegFill: '#e07a22',
+          pegHighlight: '#ffbf7a',
+          pegRim: '#9a4708',
+          pegFrontierFill: '#f59e0b',
+          pegFrontierRim: '#b45309',
+          selectedBox: '#d97706',
+          selectedFill: 'rgba(217, 119, 6, 0.16)',
+          validBox: '#c27803',
+          validFill: 'rgba(245, 158, 11, 0.22)',
+          validHoverFill: 'rgba(245, 158, 11, 0.38)',
+          targetColShade: 'rgba(217, 72, 38, 0.06)',
+          weightText: 'rgba(30, 41, 59, 0.65)',
+          minimapBelowEmpty: [226, 232, 240],
+          minimapAboveEmpty: [250, 248, 243],
+          minimapPeg: [224, 122, 34],
+          minimapFrontierPeg: [217, 72, 38]
+        };
+      }
+      // Iconic Dark Studio palette inspired directly by user's screenshot
+      return {
+        bgAbove: '#07090e',
+        bgBelow: '#0c1526',
+        bgTargetRow: 'rgba(239, 108, 66, 0.12)',
+        bgRow4: 'rgba(246, 173, 85, 0.06)',
+        gridAbove: 'rgba(148, 163, 184, 0.14)',
+        gridBelow: 'rgba(96, 130, 182, 0.17)',
+        gridMajor: 'rgba(148, 163, 184, 0.26)',
+        baseline: '#f8fafc',
+        targetLine: '#f27449',
+        labelColor: '#7e8ca6',
+        labelTarget: '#f7936f',
+        labelHeight: '#cbd5e1',
+        pegFill: '#ef9344',
+        pegHighlight: '#ffd29d',
+        pegRim: '#9c4e12',
+        pegFrontierFill: '#f9a84d',
+        pegFrontierRim: '#ffdfa8',
+        selectedBox: '#e9b949',
+        selectedFill: 'rgba(233, 185, 73, 0.16)',
+        validBox: '#e6c563',
+        validFill: 'rgba(230, 197, 99, 0.24)',
+        validHoverFill: 'rgba(230, 197, 99, 0.44)',
+        targetColShade: 'rgba(242, 116, 73, 0.07)',
+        weightText: 'rgba(255, 224, 178, 0.72)',
+        minimapBelowEmpty: [14, 23, 40],
+        minimapAboveEmpty: [9, 11, 16],
+        minimapPeg: [232, 142, 66],
+        minimapFrontierPeg: [255, 214, 112]
+      };
+    }
+
+    // =========================================================================
+    // Board Data Helpers & Potential Math
+    // =========================================================================
+    function idx(c, r) {
+      return r * GRID_SIZE + c;
+    }
+    function inBounds(c, r) {
+      return c >= 0 && c < GRID_SIZE && r >= 0 && r < GRID_SIZE;
+    }
+    function hasPeg(c, r) {
+      return inBounds(c, r) && board[idx(c, r)] === 1;
+    }
+    function manhattanToTarget(c, r) {
+      return Math.abs(c - targetCol) + Math.abs(TARGET_ROW_IDX - r);
+    }
+
+    function recomputeDistBuckets() {
+      distCounts.fill(0);
+      let count = 0;
+      let maxH = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const rowOff = r * GRID_SIZE;
+        const dy = TARGET_ROW_IDX - r;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (board[rowOff + c] === 1) {
+            count++;
+            const h = r - BASELINE_ROW_IDX;
+            if (h > maxH) maxH = h;
+            const d = Math.abs(c - targetCol) + dy;
+            if (d < MAX_DIST) distCounts[d]++;
+          }
+        }
+      }
+      pegCount = count;
+      maxHeightReached = maxH;
+    }
+
+    function computePotentialExact() {
+      // Kahan compensated sum from smallest weights (largest distance) to largest
+      let sum = 0;
+      let comp = 0;
+      for (let d = MAX_DIST - 1; d >= 0; d--) {
+        const cnt = distCounts[d];
+        if (cnt > 0) {
+          const term = cnt * SIGMA_POW[d];
+          const y = term - comp;
+          const t = sum + y;
+          comp = (t - sum) - y;
+          sum = t;
+        }
+      }
+      return sum;
+    }
+
+    function computeJumpDelta(c1, r1, mc, mr, c2, r2) {
+      const d1 = manhattanToTarget(c1, r1);
+      const dm = manhattanToTarget(mc, mr);
+      const d2 = manhattanToTarget(c2, r2);
+      if (d2 === d1 - 2 && dm === d1 - 1) {
+        return { exactZero: true, delta: 0, label: 'ΔP = 0（勢能完全守恆）' };
+      }
+      if (d1 === d2 && dm === d1 - 1) {
+        const loss = SIGMA_POW[dm];
+        return { exactZero: false, delta: -loss, label: `ΔP = −σ^${dm}（耗損 ${formatSci(loss)}）` };
+      }
+      // Away by 2: d2 = d1 + 2, dm = d1 + 1 -> delta = -2 * sigma^(d1+1)
+      const loss = 2 * SIGMA_POW[dm];
+      return { exactZero: false, delta: -loss, label: `ΔP = −2σ^${dm}（耗損 ${formatSci(loss)}）` };
+    }
+
+    function formatSci(val) {
+      if (val === 0) return '0';
+      if (val >= 0.001) return val.toFixed(6);
+      const exp = Math.floor(Math.log10(val));
+      const mant = val / Math.pow(10, exp);
+      const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+      const sup = String(exp).split('').map(ch => supMap[ch] || ch).join('');
+      return `${mant.toFixed(2)} × 10${sup}`;
+    }
+
+    function getValidJumps(c, r) {
+      if (!hasPeg(c, r)) return [];
+      const res = [];
+      const dirs = [[0, 1], [0, -1], [-1, 0], [1, 0]];
+      for (const [dc, dr] of dirs) {
+        const mc = c + dc, mr = r + dr;
+        const tc = c + 2 * dc, tr = r + 2 * dr;
+        if (inBounds(tc, tr) && hasPeg(mc, mr) && !hasPeg(tc, tr)) {
+          res.push({ c: tc, r: tr, mc, mr });
+        }
+      }
+      return res;
+    }
+
+    function findHighestPeg() {
+      let best = null;
+      let bestDistToCenter = Infinity;
+      for (let r = GRID_SIZE - 1; r >= 0; r--) {
+        const rowOff = r * GRID_SIZE;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (board[rowOff + c] === 1) {
+            const dCenter = Math.abs(c - CENTER_COL);
+            if (!best || r > best.r || (r === best.r && dCenter < bestDistToCenter)) {
+              best = { c, r };
+              bestDistToCenter = dCenter;
+            }
+          }
+        }
+        if (best) return best;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // Core Jump & Edit Actions
+    // =========================================================================
+    function executeJump(c1, r1, c2, r2, opts = {}) {
+      const mc = (c1 + c2) >> 1;
+      const mr = (r1 + r2) >> 1;
+      if (!hasPeg(c1, r1) || !hasPeg(mc, mr) || hasPeg(c2, r2)) return false;
+
+      const prevMax = maxHeightReached;
+
+      // Update target column if auto-tracking and moving higher into frontier
+      if (autoTargetCol && r2 > BASELINE_ROW_IDX && r2 >= BASELINE_ROW_IDX + maxHeightReached) {
+        if (targetCol !== c2) {
+          targetCol = c2;
+          recomputeDistBuckets();
+        }
+      }
+
+      const deltaInfo = computeJumpDelta(c1, r1, mc, mr, c2, r2);
+      lastDeltaInfo = deltaInfo;
+
+      // Update board
+      board[idx(c1, r1)] = 0;
+      board[idx(mc, mr)] = 0;
+      board[idx(c2, r2)] = 1;
+
+      // Update distance buckets O(1)
+      const d1 = manhattanToTarget(c1, r1);
+      const dm = manhattanToTarget(mc, mr);
+      const d2 = manhattanToTarget(c2, r2);
+      if (d1 < MAX_DIST) distCounts[d1]--;
+      if (dm < MAX_DIST) distCounts[dm]--;
+      if (d2 < MAX_DIST) distCounts[d2]++;
+
+      pegCount--;
+      moveCount++;
+
+      const newH = Math.max(0, r2 - BASELINE_ROW_IDX);
+      if (newH > maxHeightReached) maxHeightReached = newH;
+
+      if (!opts.skipHistory) {
+        undoStack.push({ type: 'jump', c1, r1, mc, mr, c2, r2 });
+        redoStack.length = 0;
+      }
+
+      // Animations
+      const now = performance.now();
+      jumpAnims.push({ c1, r1, mc, mr, c2, r2, t0: now, dur: 175 });
+      popAnims.push({ c: mc, r: mr, t0: now, dur: 260 });
+      if (showWeights) {
+        floatTexts.push({
+          c: c2,
+          r: r2,
+          text: deltaInfo.exactZero ? 'ΔP = 0' : `−${formatSci(-deltaInfo.delta)}`,
+          color: deltaInfo.exactZero ? '#4ade80' : '#f87171',
+          t0: now,
+          dur: 900
+        });
+      }
+
+      playJumpSound(newH);
+
+      if (newH > prevMax && newH >= 1) {
+        playMilestoneSound(newH);
+        const label = CN_HEIGHTS[newH] || `+${newH}`;
+        if (newH === 4) {
+          showToast(`已到達第「四」行（第 99 列）！這是康威證明能到達的最高極限！`, 3800);
+        } else if (newH === 5) {
+          showToast(`到達第「五」行目標線！（沙盒模式）`, 3200);
+        } else {
+          showToast(`突破第「${label}」行（基準線上方 +${newH} 格）！`, 2200);
+        }
+      }
+
+      // Keep landed peg selected for fast chaining if it can jump again
+      if (!opts.fromDemo && autoSelectChain) {
+        const nextJumps = getValidJumps(c2, r2);
+        if (nextJumps.length > 0) {
+          selectedCell = { c: c2, r: r2 };
+          validTargets = nextJumps;
+        } else {
+          selectedCell = null;
+          validTargets = [];
+        }
+      } else {
+        selectedCell = null;
+        validTargets = [];
+      }
+
+      updateUI();
+      updateMinimap();
+      startAnimLoop();
+      return true;
+    }
+
+    function undo() {
+      stopDemoPlayback();
+      if (undoStack.length === 0) return;
+      const entry = undoStack.pop();
+      redoStack.push(entry);
+
+      if (entry.type === 'jump') {
+        board[idx(entry.c2, entry.r2)] = 0;
+        board[idx(entry.c1, entry.r1)] = 1;
+        board[idx(entry.mc, entry.mr)] = 1;
+        moveCount = Math.max(0, moveCount - 1);
+        if (activeDemo && activeDemo.index > 0) activeDemo.index--;
+      } else if (entry.type === 'edit') {
+        for (let i = entry.changes.length - 1; i >= 0; i--) {
+          const ch = entry.changes[i];
+          board[idx(ch.c, ch.r)] = ch.prev;
+        }
+      }
+
+      selectedCell = null;
+      validTargets = [];
+      lastDeltaInfo = null;
+      recomputeDistBuckets();
+      if (autoTargetCol) {
+        const hi = findHighestPeg();
+        if (hi && hi.r > BASELINE_ROW_IDX) {
+          targetCol = hi.c;
+          recomputeDistBuckets();
+        }
+      }
+      updateUI();
+      updateMinimap();
+      requestRender();
+    }
+
+    function redo() {
+      stopDemoPlayback();
+      if (redoStack.length === 0) return;
+      const entry = redoStack.pop();
+      undoStack.push(entry);
+
+      if (entry.type === 'jump') {
+        board[idx(entry.c1, entry.r1)] = 0;
+        board[idx(entry.mc, entry.mr)] = 0;
+        board[idx(entry.c2, entry.r2)] = 1;
+        moveCount++;
+        if (activeDemo && activeDemo.index < activeDemo.moves.length) activeDemo.index++;
+      } else if (entry.type === 'edit') {
+        for (const ch of entry.changes) {
+          board[idx(ch.c, ch.r)] = ch.next;
+        }
+      }
+
+      selectedCell = null;
+      validTargets = [];
+      lastDeltaInfo = null;
+      recomputeDistBuckets();
+      updateUI();
+      updateMinimap();
+      requestRender();
+    }
+
+    // =========================================================================
+    // Presets & Demo Playback
+    // =========================================================================
+    function stopDemoPlayback() {
+      if (activeDemo && activeDemo.timer) {
+        clearInterval(activeDemo.timer);
+        activeDemo.timer = null;
+      }
+      updateDemoUI();
+    }
+
+    function updateDemoUI() {
+      if (!activeDemo) {
+        demoBox.classList.remove('visible');
+        return;
+      }
+      demoBox.classList.add('visible');
+      demoTitleEl.textContent = activeDemo.title;
+      demoStepEl.textContent = `${activeDemo.index} / ${activeDemo.moves.length} 步`;
+      btnDemoPlay.textContent = activeDemo.timer ? '⏸ 暫停播放' : (activeDemo.index >= activeDemo.moves.length ? '↻ 重播示範' : '▶ 自動播放');
+      btnDemoNext.disabled = activeDemo.index >= activeDemo.moves.length;
+    }
+
+    function stepDemoOnce() {
+      if (!activeDemo) return false;
+      if (activeDemo.index >= activeDemo.moves.length) {
+        stopDemoPlayback();
+        return false;
+      }
+      const [c1, r1, c2, r2] = activeDemo.moves[activeDemo.index];
+      const ok = executeJump(c1, r1, c2, r2, { fromDemo: true });
+      if (!ok) {
+        stopDemoPlayback();
+        showToast('棋盤已被手動修改，示範已停止', 2400);
+        return false;
+      }
+      activeDemo.index++;
+      updateDemoUI();
+      if (activeDemo.index >= activeDemo.moves.length) {
+        stopDemoPlayback();
+      }
+      return true;
+    }
+
+    function toggleDemoPlay() {
+      if (!activeDemo) return;
+      if (activeDemo.timer) {
+        stopDemoPlayback();
+        return;
+      }
+      if (activeDemo.index >= activeDemo.moves.length) {
+        // Reload current preset and start playing!
+        loadPreset(currentPreset, { autoStartDemo: true });
+        return;
+      }
+      stepDemoOnce();
+      if (activeDemo && activeDemo.index < activeDemo.moves.length) {
+        activeDemo.timer = setInterval(() => {
+          if (!stepDemoOnce()) stopDemoPlayback();
+        }, 420);
+        updateDemoUI();
+      }
+    }
+
+    function loadPreset(name, opts = {}) {
+      stopDemoPlayback();
+      currentPreset = name;
+      board.fill(0);
+      undoStack = [];
+      redoStack = [];
+      moveCount = 0;
+      selectedCell = null;
+      validTargets = [];
+      lastDeltaInfo = null;
+      targetCol = CENTER_COL;
+      activeDemo = null;
+
+      if (name === 'full' || name === 'fullDemo4') {
+        for (let r = 0; r <= BASELINE_ROW_IDX; r++) {
+          const rowOff = r * GRID_SIZE;
+          for (let c = 0; c < GRID_SIZE; c++) {
+            board[rowOff + c] = 1;
+          }
+        }
+        if (name === 'fullDemo4') {
+          const sol = PRESET_SOLUTIONS.d4;
+          activeDemo = {
+            title: '滿格大軍 → 第四行示範',
+            moves: sol.moves.map(([x1, y1, x2, y2]) => [
+              CENTER_COL + x1, BASELINE_ROW_IDX + y1,
+              CENTER_COL + x2, BASELINE_ROW_IDX + y2
+            ]),
+            index: 0,
+            timer: null
+          };
+        }
+      } else if (name === 'empty') {
+        // Keep empty and switch to edit mode for convenience
+        setMode('edit');
+      } else if (PRESET_SOLUTIONS[name]) {
+        const sol = PRESET_SOLUTIONS[name];
+        for (const [dx, dy] of sol.pegs) {
+          board[idx(CENTER_COL + dx, BASELINE_ROW_IDX + dy)] = 1;
+        }
+        activeDemo = {
+          title: sol.title,
+          moves: sol.moves.map(([x1, y1, x2, y2]) => [
+            CENTER_COL + x1, BASELINE_ROW_IDX + y1,
+            CENTER_COL + x2, BASELINE_ROW_IDX + y2
+          ]),
+          index: 0,
+          timer: null
+        };
+        setMode('play');
+      }
+
+      if (name !== 'empty') setMode('play');
+
+      Object.entries(presetButtons).forEach(([k, el]) => {
+        el.classList.toggle('active', k === name);
+      });
+
+      recomputeDistBuckets();
+      focusFrontier(name === 'd4' || name === 'fullDemo4' ? 36 : 40);
+      updateUI();
+      updateDemoUI();
+      updateMinimap();
+      requestRender();
+
+      if (opts.autoStartDemo && activeDemo) {
+        toggleDemoPlay();
+      }
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      modePlayBtn.classList.toggle('active', mode === 'play');
+      modeEditBtn.classList.toggle('active', mode === 'edit');
+      if (mode === 'edit') {
+        selectedCell = null;
+        validTargets = [];
+        stopDemoPlayback();
+      }
+      updateCursor();
+      requestRender();
+    }
+
+    // =========================================================================
+    // Camera & Coordinate Transforms
+    // =========================================================================
+    let viewW = 800;
+    let viewH = 600;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      viewW = Math.max(100, rect.width);
+      viewH = Math.max(100, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      clampCamera();
+      requestRender();
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: (wx - cam.x) * cam.cellPx + viewW * 0.5,
+        y: (wy - cam.y) * cam.cellPx + viewH * 0.5
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - viewW * 0.5) / cam.cellPx + cam.x,
+        y: (sy - viewH * 0.5) / cam.cellPx + cam.y
+      };
+    }
+
+    function cellToWorld(c, r) {
+      return { x: c, y: GRID_SIZE - 1 - r };
+    }
+
+    function screenToCell(sx, sy) {
+      const w = screenToWorld(sx, sy);
+      const c = Math.floor(w.x);
+      const r = GRID_SIZE - 1 - Math.floor(w.y);
+      if (!inBounds(c, r)) return null;
+      return { c, r };
+    }
+
+    function clampCamera() {
+      const margin = 4;
+      cam.x = Math.max(-margin, Math.min(GRID_SIZE + margin, cam.x));
+      cam.y = Math.max(-margin, Math.min(GRID_SIZE + margin, cam.y));
+    }
+
+    function zoomAt(factor, sx, sy) {
+      const before = screenToWorld(sx, sy);
+      const minCell = Math.max(4, Math.min(viewW, viewH) / (GRID_SIZE + 8));
+      cam.cellPx = Math.max(minCell, Math.min(68, cam.cellPx * factor));
+      const after = screenToWorld(sx, sy);
+      cam.x += before.x - after.x;
+      cam.y += before.y - after.y;
+      clampCamera();
+      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      requestRender();
+      updateMinimap();
+    }
+
+    function focusFrontier(cellSize = 38) {
+      const minCell = Math.max(4, Math.min(viewW, viewH) / (GRID_SIZE + 8));
+      cam.cellPx = Math.max(minCell, Math.min(60, cellSize));
+      cam.x = CENTER_COL + 0.5;
+      // Show Row 100 (worldY=0) near top with breathing room, baseline at worldY=5
+      cam.y = Math.max(4.5, (viewH * 0.36) / cam.cellPx);
+      clampCamera();
+      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      requestRender();
+      updateMinimap();
+    }
+
+    function fitWholeBoard() {
+      const pad = 44;
+      const cell = Math.max(3.5, Math.min((viewW - pad * 2) / GRID_SIZE, (viewH - pad * 2) / GRID_SIZE));
+      cam.cellPx = cell;
+      cam.x = GRID_SIZE * 0.5;
+      cam.y = GRID_SIZE * 0.5;
+      clampCamera();
+      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      requestRender();
+      updateMinimap();
+    }
+
+    function focusHighestPeg() {
+      const hi = findHighestPeg();
+      if (!hi) {
+        showToast('棋盤上目前沒有棋子');
+        return;
+      }
+      cam.cellPx = Math.max(cam.cellPx, 36);
+      cam.x = hi.c + 0.5;
+      cam.y = (GRID_SIZE - 1 - hi.r) + 1.5;
+      clampCamera();
+      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      requestRender();
+      updateMinimap();
+    }
+
+    // =========================================================================
+    // UI Telemetry Sync
+    // =========================================================================
+    function updateUI() {
+      const cn = CN_HEIGHTS[maxHeightReached];
+      if (maxHeightReached === 0) {
+        hudMaxHeight.textContent = '基準線 (0 / 5)';
+      } else {
+        hudMaxHeight.textContent = `第「${cn || maxHeightReached}」行 (+${maxHeightReached} / 5)`;
+      }
+      hudMoves.textContent = moveCount.toLocaleString();
+      hudPegs.textContent = pegCount.toLocaleString();
+
+      btnUndo.disabled = undoStack.length === 0;
+      btnRedo.disabled = redoStack.length === 0;
+
+      // Conway potential readout
+      const pot = computePotentialExact();
+      const deficit = 1 - pot;
+      potValueEl.textContent = pot.toFixed(12);
+      const pct = Math.max(0, Math.min(100, pot * 100));
+      potBarEl.style.width = `${pct.toFixed(3)}%`;
+
+      if (deficit > 0) {
+        potDeficitEl.textContent = formatSci(deficit);
+      } else {
+        potDeficitEl.textContent = '已達標（沙盒模式）';
+      }
+
+      targetColLabel.textContent = `目標：第 ${targetCol + 1} 欄 · 五`;
+
+      deltaBadgeEl.className = 'delta-badge';
+      if (!lastDeltaInfo) {
+        deltaBadgeEl.textContent = '點選第 5 行任意格可指定目標欄位';
+      } else {
+        deltaBadgeEl.textContent = lastDeltaInfo.label;
+        deltaBadgeEl.classList.add(lastDeltaInfo.exactZero ? 'conserved' : 'lost');
+      }
+    }
+
+    // =========================================================================
+    // Minimap Rendering & Interaction
+    // =========================================================================
+    function updateMinimap() {
+      const pal = getBoardPalette();
+      const data = minimapImgData.data;
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const y = GRID_SIZE - 1 - r; // top row of minimap is r=99 (Row 100)
+        const isAbove = r > BASELINE_ROW_IDX;
+        const rowOff = r * GRID_SIZE;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const p = (y * GRID_SIZE + c) * 4;
+          let rgb;
+          if (board[rowOff + c] === 1) {
+            rgb = isAbove ? pal.minimapFrontierPeg : pal.minimapPeg;
+          } else {
+            rgb = isAbove ? pal.minimapAboveEmpty : pal.minimapBelowEmpty;
+          }
+          data[p] = rgb[0];
+          data[p + 1] = rgb[1];
+          data[p + 2] = rgb[2];
+          data[p + 3] = 255;
+        }
+      }
+      mctx.putImageData(minimapImgData, 0, 0);
+
+      // Baseline at y = 5
+      mctx.fillStyle = pal.baseline;
+      mctx.fillRect(0, 5, GRID_SIZE, 1);
+
+      // Target line at y = 0
+      mctx.fillStyle = pal.targetLine;
+      mctx.fillRect(0, 0, GRID_SIZE, 1);
+
+      // Current viewport rectangle
+      const tl = screenToWorld(0, 0);
+      const br = screenToWorld(viewW, viewH);
+      const vx = Math.max(0, tl.x);
+      const vy = Math.max(0, tl.y);
+      const vw = Math.min(GRID_SIZE, br.x) - vx;
+      const vh = Math.min(GRID_SIZE, br.y) - vy;
+
+      mctx.strokeStyle = isLightMode() ? '#0f172a' : '#ffffff';
+      mctx.lineWidth = 1.5;
+      mctx.strokeRect(vx + 0.5, vy + 0.5, Math.max(4, vw), Math.max(4, vh));
+    }
+
+    let minimapDragging = false;
+    function panFromMinimap(e) {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      cam.x = Math.max(0, Math.min(GRID_SIZE, nx * GRID_SIZE));
+      cam.y = Math.max(0, Math.min(GRID_SIZE, ny * GRID_SIZE));
+      clampCamera();
+      requestRender();
+      updateMinimap();
+    }
+    minimapCanvas.addEventListener('pointerdown', (e) => {
+      minimapDragging = true;
+      minimapCanvas.setPointerCapture(e.pointerId);
+      panFromMinimap(e);
+    });
+    minimapCanvas.addEventListener('pointermove', (e) => {
+      if (minimapDragging) panFromMinimap(e);
+    });
+    minimapCanvas.addEventListener('pointerup', () => {
+      minimapDragging = false;
+    });
+
+    // =========================================================================
+    // Main Canvas Renderer
+    // =========================================================================
+    let renderPending = false;
+    function requestRender() {
+      if (renderPending) return;
+      renderPending = true;
+      requestAnimationFrame(() => {
+        renderPending = false;
+        draw(performance.now());
+      });
+    }
+
+    function startAnimLoop() {
+      if (animFrameId) return;
+      function tick(now) {
+        draw(now);
+        if (jumpAnims.length > 0 || popAnims.length > 0 || floatTexts.length > 0) {
+          animFrameId = requestAnimationFrame(tick);
+        } else {
+          animFrameId = null;
+        }
+      }
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function drawPeg(cx, cy, radius, isFrontier, alpha, pal, detailed) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (detailed && radius >= 5.5) {
+        // Subtle shadow
+        ctx.beginPath();
+        ctx.arc(cx, cy + radius * 0.1, radius * 1.02, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+
+        // Tactile stone gradient
+        const grad = ctx.createRadialGradient(
+          cx - radius * 0.3, cy - radius * 0.3, radius * 0.1,
+          cx, cy, radius
+        );
+        grad.addColorStop(0, pal.pegHighlight);
+        grad.addColorStop(0.55, isFrontier ? pal.pegFrontierFill : pal.pegFill);
+        grad.addColorStop(1, isFrontier ? pal.pegRim : pal.pegRim);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        if (isFrontier) {
+          ctx.lineWidth = Math.max(1.2, radius * 0.12);
+          ctx.strokeStyle = pal.pegFrontierRim;
+          ctx.stroke();
+        }
+      } else {
+        // Fast crisp circle for zoomed-out 100×100 view
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(1.4, radius), 0, Math.PI * 2);
+        ctx.fillStyle = isFrontier ? pal.pegFrontierFill : pal.pegFill;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function draw(now) {
+      const pal = getBoardPalette();
+      const s = cam.cellPx;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Clear background
+      ctx.fillStyle = pal.bgAbove;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Visible world bounds
+      const tl = screenToWorld(0, 0);
+      const br = screenToWorld(viewW, viewH);
+
+      const minC = Math.max(0, Math.floor(tl.x));
+      const maxC = Math.min(GRID_SIZE - 1, Math.ceil(br.x));
+      const minWY = Math.max(0, Math.floor(tl.y));
+      const maxWY = Math.min(GRID_SIZE - 1, Math.ceil(br.y));
+
+      const boardTL = worldToScreen(0, 0);
+      const boardBR = worldToScreen(GRID_SIZE, GRID_SIZE);
+      const baselineScreenY = worldToScreen(0, 5).y; // Between Row 96 (wy=4) and Row 95 (wy=5)
+
+      // 1. Board territory fills
+      const bx = boardTL.x;
+      const bw = boardBR.x - boardTL.x;
+
+      // Upper 5 frontier rows (Row 100..96 -> wy=0..5)
+      ctx.fillStyle = pal.bgAbove;
+      ctx.fillRect(bx, boardTL.y, bw, baselineScreenY - boardTL.y);
+
+      // Row 100 (+5 Target Row, wy=0..1) tint
+      ctx.fillStyle = pal.bgTargetRow;
+      ctx.fillRect(bx, boardTL.y, bw, s);
+
+      // Row 99 (+4 Limit Row, wy=1..2) subtle tint
+      ctx.fillStyle = pal.bgRow4;
+      ctx.fillRect(bx, boardTL.y + s, bw, s);
+
+      // Lower 95 soldier rows (Row 95..1 -> wy=5..100) midnight-blue tint
+      ctx.fillStyle = pal.bgBelow;
+      ctx.fillRect(bx, baselineScreenY, bw, boardBR.y - baselineScreenY);
+
+      // Target column subtle vertical band
+      const tColX = worldToScreen(targetCol, 0).x;
+      ctx.fillStyle = pal.targetColShade;
+      ctx.fillRect(tColX, boardTL.y, s, boardBR.y - boardTL.y);
+
+      // 2. Optional Conway Weight Heatmap Overlay (σ^d)
+      if (showWeights) {
+        for (let wy = minWY; wy <= maxWY; wy++) {
+          const r = GRID_SIZE - 1 - wy;
+          const sy = worldToScreen(0, wy).y;
+          for (let c = minC; c <= maxC; c++) {
+            const d = manhattanToTarget(c, r);
+            if (d <= 14) {
+              const w = SIGMA_POW[d];
+              const alpha = Math.min(0.42, Math.pow(w, 0.55) * 0.44);
+              ctx.fillStyle = `rgba(241, 148, 67, ${alpha.toFixed(3)})`;
+              ctx.fillRect(worldToScreen(c, wy).x, sy, s, s);
+            }
+          }
+        }
+      }
+
+      // 3. Grid lines
+      const drawEvery = s < 7 ? 5 : 1;
+      ctx.lineWidth = 1;
+
+      // Vertical grid lines
+      ctx.beginPath();
+      for (let c = Math.ceil(minC / drawEvery) * drawEvery; c <= maxC + 1; c += drawEvery) {
+        if (c > GRID_SIZE) break;
+        const x = Math.round(worldToScreen(c, 0).x) + 0.5;
+        ctx.moveTo(x, Math.max(0, boardTL.y));
+        ctx.lineTo(x, Math.min(viewH, boardBR.y));
+      }
+      ctx.strokeStyle = pal.gridBelow;
+      ctx.stroke();
+
+      // Horizontal grid lines
+      ctx.beginPath();
+      for (let wy = Math.ceil(minWY / drawEvery) * drawEvery; wy <= maxWY + 1; wy += drawEvery) {
+        if (wy > GRID_SIZE) break;
+        const y = Math.round(worldToScreen(0, wy).y) + 0.5;
+        ctx.moveTo(Math.max(0, boardTL.x), y);
+        ctx.lineTo(Math.min(viewW, boardBR.x), y);
+      }
+      ctx.strokeStyle = pal.gridAbove;
+      ctx.stroke();
+
+      // Major 10-cell grid lines when zoomed out
+      if (s < 16) {
+        ctx.beginPath();
+        for (let c = 0; c <= GRID_SIZE; c += 10) {
+          const x = Math.round(worldToScreen(c, 0).x) + 0.5;
+          ctx.moveTo(x, boardTL.y);
+          ctx.lineTo(x, boardBR.y);
+        }
+        for (let wy = 5; wy <= GRID_SIZE; wy += 10) {
+          const y = Math.round(worldToScreen(0, wy).y) + 0.5;
+          ctx.moveTo(boardTL.x, y);
+          ctx.lineTo(boardBR.x, y);
+        }
+        ctx.strokeStyle = pal.gridMajor;
+        ctx.stroke();
+      }
+
+      // 4. Target cell (targetCol, Row 100) indicator
+      {
+        const pt = worldToScreen(targetCol, 0);
+        ctx.save();
+        ctx.strokeStyle = pal.targetLine;
+        ctx.lineWidth = Math.max(1.5, Math.min(2.5, s * 0.06));
+        ctx.strokeRect(pt.x + 1, pt.y + 1, s - 2, s - 2);
+        if (s >= 22) {
+          ctx.fillStyle = pal.labelTarget;
+          ctx.font = `700 ${Math.min(13, Math.max(10, s * 0.32))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', pt.x + s * 0.5, pt.y + s * 0.5);
+        }
+        ctx.restore();
+      }
+
+      // 5. Target Line (top edge & dashed line of Row 100 / +5)
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = Math.max(1.5, Math.min(2.5, s * 0.07));
+      ctx.strokeStyle = pal.targetLine;
+      const targetLineY = Math.round(boardTL.y) + 0.5;
+      ctx.moveTo(boardTL.x, targetLineY);
+      ctx.lineTo(boardBR.x, targetLineY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. Iconic Crisp White Baseline (between Row 95 and Row 96, wy = 5)
+      ctx.save();
+      ctx.beginPath();
+      ctx.lineWidth = Math.max(2, Math.min(3.5, s * 0.09));
+      ctx.strokeStyle = pal.baseline;
+      const baseY = Math.round(baselineScreenY) + 0.5;
+      ctx.moveTo(boardTL.x, baseY);
+      ctx.lineTo(boardBR.x, baseY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Highlight Selected Cell & Valid Jump Landing Squares (matching screenshot's golden squares!)
+      let hoveredLanding = null;
+      if (selectedCell && mode === 'play') {
+        const sp = worldToScreen(selectedCell.c, GRID_SIZE - 1 - selectedCell.r);
+        ctx.fillStyle = pal.selectedFill;
+        ctx.fillRect(sp.x + 1, sp.y + 1, s - 2, s - 2);
+        ctx.strokeStyle = pal.selectedBox;
+        ctx.lineWidth = Math.max(1.8, s * 0.065);
+        ctx.strokeRect(sp.x + 1, sp.y + 1, s - 2, s - 2);
+
+        for (const vt of validTargets) {
+          const vp = worldToScreen(vt.c, GRID_SIZE - 1 - vt.r);
+          const isHov = (hoverCell && hoverCell.c === vt.c && hoverCell.r === vt.r) ||
+                        (pointerState && pointerState.kind === 'drag-jump' && pointerState.snapTarget &&
+                         pointerState.snapTarget.c === vt.c && pointerState.snapTarget.r === vt.r);
+          if (isHov) hoveredLanding = vt;
+
+          ctx.fillStyle = isHov ? pal.validHoverFill : pal.validFill;
+          ctx.fillRect(vp.x + 1, vp.y + 1, s - 2, s - 2);
+          ctx.strokeStyle = pal.validBox;
+          ctx.lineWidth = isHov ? Math.max(2.2, s * 0.08) : Math.max(1.5, s * 0.055);
+          ctx.strokeRect(vp.x + 1, vp.y + 1, s - 2, s - 2);
+
+          // Subtle center ring inside landing square
+          if (s >= 18) {
+            ctx.beginPath();
+            ctx.arc(vp.x + s * 0.5, vp.y + s * 0.5, s * 0.16, 0, Math.PI * 2);
+            ctx.fillStyle = pal.validBox;
+            ctx.fill();
+          }
+        }
+      }
+
+      // Hover highlight in Edit mode or Play mode
+      if (hoverCell && !(pointerState && pointerState.kind === 'pan')) {
+        const hp = worldToScreen(hoverCell.c, GRID_SIZE - 1 - hoverCell.r);
+        if (mode === 'edit') {
+          const allowed = allowAboveEdit || hoverCell.r <= BASELINE_ROW_IDX;
+          ctx.fillStyle = allowed ? 'rgba(241, 148, 67, 0.22)' : 'rgba(248, 113, 113, 0.22)';
+          ctx.fillRect(hp.x + 1, hp.y + 1, s - 2, s - 2);
+        } else if (hasPeg(hoverCell.c, hoverCell.r) && (!selectedCell || selectedCell.c !== hoverCell.c || selectedCell.r !== hoverCell.r)) {
+          ctx.strokeStyle = 'rgba(241, 148, 67, 0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(hp.x + 1, hp.y + 1, s - 2, s - 2);
+        }
+      }
+
+      // 8. Build set of cells currently hidden because they are mid-jump animation or being dragged
+      const hiddenAnimDest = new Set();
+      const activeJumps = [];
+      for (const a of jumpAnims) {
+        const p = (now - a.t0) / a.dur;
+        if (p < 1) {
+          activeJumps.push(a);
+          hiddenAnimDest.add(idx(a.c2, a.r2));
+        }
+      }
+      jumpAnims = activeJumps;
+
+      const draggingSrcIdx = (pointerState && pointerState.kind === 'drag-jump' && pointerState.moved)
+        ? idx(pointerState.srcC, pointerState.srcR)
+        : -1;
+
+      // 9. Draw Soldiers (Viewport-culled!)
+      const pegRadius = s * 0.34;
+      const detailed = s >= 14;
+      for (let wy = minWY; wy <= maxWY; wy++) {
+        const r = GRID_SIZE - 1 - wy;
+        const rowOff = r * GRID_SIZE;
+        const isFrontier = r > BASELINE_ROW_IDX;
+        const cy = worldToScreen(0, wy).y + s * 0.5;
+        for (let c = minC; c <= maxC; c++) {
+          const i = rowOff + c;
+          if (board[i] !== 1) continue;
+          if (hiddenAnimDest.has(i) || i === draggingSrcIdx) continue;
+          const cx = worldToScreen(c, wy).x + s * 0.5;
+          // Slightly dim the soldier that will be jumped over on hover
+          const willBeJumped = hoveredLanding && hoveredLanding.mc === c && hoveredLanding.mr === r;
+          drawPeg(cx, cy, pegRadius, isFrontier, willBeJumped ? 0.42 : 1, pal, detailed);
+        }
+      }
+
+      // 10. Draw weight labels inside cells when zoomed in
+      if (showWeights && s >= 26) {
+        ctx.save();
+        ctx.font = `600 ${Math.min(11, Math.max(9, Math.floor(s * 0.27)))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = pal.weightText;
+        for (let wy = minWY; wy <= maxWY; wy++) {
+          const r = GRID_SIZE - 1 - wy;
+          const cy = worldToScreen(0, wy).y + s * 0.5;
+          for (let c = minC; c <= maxC; c++) {
+            const d = manhattanToTarget(c, r);
+            if (d > 18) continue;
+            const cx = worldToScreen(c, wy).x + s * 0.5;
+            const occupied = board[idx(c, r)] === 1;
+            const label = d === 0 ? '1' : `σ${d}`;
+            if (occupied) {
+              // Draw small badge in top-left corner of cell
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'top';
+              ctx.fillText(label, cx - s * 0.44, cy - s * 0.44);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, cx, cy);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // 11. Draw Vanishing / Popping Soldiers
+      const activePops = [];
+      for (const a of popAnims) {
+        const p = (now - a.t0) / a.dur;
+        if (p < 1) {
+          activePops.push(a);
+          const pos = worldToScreen(a.c, GRID_SIZE - 1 - a.r);
+          const cx = pos.x + s * 0.5;
+          const cy = pos.y + s * 0.5;
+          const ease = easeOutCubic(p);
+
+          // Shrinking soldier
+          if (p < 0.65) {
+            const sp = p / 0.65;
+            drawPeg(cx, cy, pegRadius * (1 - sp * 0.7), a.r > BASELINE_ROW_IDX, 1 - sp, pal, detailed);
+          }
+          // Expanding ring
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, pegRadius * (0.7 + ease * 1.15), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(246, 173, 85, ${(1 - ease) * 0.65})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      popAnims = activePops;
+
+      // 12. Draw Active Parabolic Jump Animations
+      for (const a of jumpAnims) {
+        const p = Math.min(1, (now - a.t0) / a.dur);
+        const e = easeOutCubic(p);
+        const p1 = worldToScreen(a.c1, GRID_SIZE - 1 - a.r1);
+        const p2 = worldToScreen(a.c2, GRID_SIZE - 1 - a.r2);
+        const lift = Math.sin(p * Math.PI) * Math.min(22, s * 0.42);
+        const cx = p1.x + (p2.x - p1.x) * e + s * 0.5;
+        const cy = p1.y + (p2.y - p1.y) * e + s * 0.5 - lift;
+        const scale = 1 + Math.sin(p * Math.PI) * 0.16;
+        drawPeg(cx, cy, pegRadius * scale, a.r2 > BASELINE_ROW_IDX, 1, pal, true);
+      }
+
+      // 13. Draw Dragged Soldier following cursor
+      if (pointerState && pointerState.kind === 'drag-jump' && pointerState.moved) {
+        drawPeg(pointerState.curX, pointerState.curY - 4, pegRadius * 1.14, pointerState.srcR > BASELINE_ROW_IDX, 0.94, pal, true);
+      }
+
+      // 14. Draw Floating Potential Delta Labels
+      const activeFloats = [];
+      for (const f of floatTexts) {
+        const p = (now - f.t0) / f.dur;
+        if (p < 1) {
+          activeFloats.push(f);
+          const pos = worldToScreen(f.c, GRID_SIZE - 1 - f.r);
+          const cx = pos.x + s * 0.5;
+          const cy = pos.y + s * 0.2 - p * 26;
+          ctx.save();
+          ctx.globalAlpha = 1 - Math.pow(p, 2);
+          ctx.font = '700 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, cx, cy);
+          ctx.restore();
+        }
+      }
+      floatTexts = activeFloats;
+
+      // 15. Sticky Left Row Margin Labels (一、二、三、四、五 + 基準線95 + row numbers)
+      drawRulers(pal, boardTL, boardBR, baselineScreenY, s);
+
+      ctx.restore();
+    }
+
+    function drawRulers(pal, boardTL, boardBR, baselineScreenY, s) {
+      ctx.save();
+      const labelX = Math.max(12, boardTL.x - 10);
+      const insideMargin = boardTL.x < 48;
+
+      // Pill backdrop when labels overlay inside the left edge of the viewport
+      if (insideMargin) {
+        const topY = Math.max(54, boardTL.y - 4);
+        const botY = Math.min(viewH - 54, boardBR.y + 4);
+        if (botY > topY) {
+          ctx.fillStyle = isLightMode() ? 'rgba(250, 248, 243, 0.86)' : 'rgba(8, 11, 18, 0.82)';
+          ctx.fillRect(0, topY, 44, botY - topY);
+        }
+      }
+
+      const tx = insideMargin ? 22 : labelX;
+      ctx.textAlign = insideMargin ? 'center' : 'right';
+      ctx.textBaseline = 'middle';
+
+      // Draw 一、二、三、四、五 for Rows 96..100 (wy = 4..0)
+      if (s >= 11) {
+        for (let h = 1; h <= 5; h++) {
+          const wy = 5 - h;
+          const cy = worldToScreen(0, wy).y + s * 0.5;
+          if (cy < 48 || cy > viewH - 40) continue;
+          const fontSize = Math.max(11, Math.min(16, Math.round(s * 0.42)));
+          ctx.font = `${h === 5 ? '700' : '600'} ${fontSize}px "PingFang TC", "Microsoft JhengHei", serif`;
+          ctx.fillStyle = h === 5 ? pal.labelTarget : pal.labelHeight;
+          ctx.fillText(CN_HEIGHTS[h], tx, cy);
+        }
+      }
+
+      // Row numbers below baseline (95, 90, 85...)
+      const step = s >= 24 ? 5 : s >= 12 ? 10 : 20;
+      ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillStyle = pal.labelColor;
+      for (let rowNum = 95; rowNum >= 1; rowNum -= step) {
+        const r = rowNum - 1;
+        const wy = GRID_SIZE - 1 - r;
+        const cy = worldToScreen(0, wy).y + s * 0.5;
+        if (cy < 54 || cy > viewH - 52) continue;
+        ctx.fillText(String(rowNum), tx, cy);
+      }
+
+      // Inline architectural callout badges along Target Line & Baseline (right side of visible board)
+      const rightEdge = Math.min(viewW - 14, boardBR.x - 8);
+      if (rightEdge > 180) {
+        ctx.textAlign = 'right';
+        ctx.font = '700 11.5px "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+        // Target line callout
+        const ty = boardTL.y + (s >= 22 ? s * 0.5 : -10);
+        if (ty > 56 && ty < viewH - 50) {
+          ctx.fillStyle = pal.labelTarget;
+          ctx.fillText('目標線 · 第 100 列 (+5，已證明不可達)', rightEdge, ty);
+        }
+
+        // Baseline callout
+        if (baselineScreenY > 68 && baselineScreenY < viewH - 50) {
+          ctx.fillStyle = pal.baseline;
+          ctx.fillText('基準線 · 第 95 列', rightEdge, baselineScreenY - 10);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // Pointer, Touch & Keyboard Input Handling
+    // =========================================================================
+    function updateCursor() {
+      canvas.classList.remove('cursor-pointer', 'cursor-grabbing', 'cursor-crosshair');
+      if (pointerState && (pointerState.kind === 'pan' || (pointerState.kind === 'drag-jump' && pointerState.moved))) {
+        canvas.classList.add('cursor-grabbing');
+        return;
+      }
+      if (spaceHeld) return; // default grab
+      if (mode === 'edit') {
+        canvas.classList.add('cursor-crosshair');
+        return;
+      }
+      if (hoverCell) {
+        if (validTargets.some(v => v.c === hoverCell.c && v.r === hoverCell.r) || hasPeg(hoverCell.c, hoverCell.r)) {
+          canvas.classList.add('cursor-pointer');
+        }
+      }
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function applyEditCell(c, r, val, changes) {
+      if (!inBounds(c, r)) return;
+      if (val === 1 && !allowAboveEdit && r > BASELINE_ROW_IDX) {
+        showToast('預設僅能在基準線（第 95 列）及下方擺放棋子', 1900);
+        return;
+      }
+      const prev = board[idx(c, r)];
+      if (prev === val) return;
+      board[idx(c, r)] = val;
+      changes.push({ c, r, prev, next: val });
+      const d = manhattanToTarget(c, r);
+      if (d < MAX_DIST) distCounts[d] += (val === 1 ? 1 : -1);
+      pegCount += (val === 1 ? 1 : -1);
+      if (val === 1) {
+        const h = r - BASELINE_ROW_IDX;
+        if (h > maxHeightReached) maxHeightReached = h;
+      } else {
+        recomputeDistBuckets();
+      }
+      lastDeltaInfo = null;
+      updateUI();
+      updateMinimap();
+      requestRender();
+    }
+
+    let lastClickTime = 0;
+    let lastClickCell = null;
+
+    // Multi-touch pinch zoom tracking
+    const activeTouches = new Map();
+    let lastPinchDist = 0;
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pos = getCanvasPos(e);
+      canvas.setPointerCapture(e.pointerId);
+      activeTouches.set(e.pointerId, pos);
+
+      // Two-finger pinch start
+      if (activeTouches.size === 2) {
+        const pts = [...activeTouches.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pointerState = { kind: 'pinch' };
+        return;
+      }
+
+      // Middle/Right button or Space => Pan
+      if (e.button === 1 || e.button === 2 || spaceHeld) {
+        pointerState = {
+          id: e.pointerId,
+          kind: 'pan',
+          startX: pos.x,
+          startY: pos.y,
+          lastX: pos.x,
+          lastY: pos.y,
+          moved: false
+        };
+        updateCursor();
+        return;
+      }
+
+      if (e.button !== 0) return;
+
+      const cell = screenToCell(pos.x, pos.y);
+      if (!cell) {
+        pointerState = { id: e.pointerId, kind: 'pan', startX: pos.x, startY: pos.y, lastX: pos.x, lastY: pos.y, moved: false };
+        updateCursor();
+        return;
+      }
+
+      if (mode === 'edit') {
+        const targetVal = hasPeg(cell.c, cell.r) ? 0 : 1;
+        const changes = [];
+        applyEditCell(cell.c, cell.r, targetVal, changes);
+        pointerState = {
+          id: e.pointerId,
+          kind: 'edit-paint',
+          editVal: targetVal,
+          editChanges: changes
+        };
+        return;
+      }
+
+      // Play mode:
+      // 1. Clicking on a valid landing cell of the currently selected soldier -> jump immediately!
+      if (selectedCell) {
+        const hit = validTargets.find(v => v.c === cell.c && v.r === cell.r);
+        if (hit) {
+          stopDemoPlayback();
+          executeJump(selectedCell.c, selectedCell.r, hit.c, hit.r);
+          pointerState = null;
+          return;
+        }
+      }
+
+      // 2. Clicking on a soldier -> select or drag-to-jump
+      if (hasPeg(cell.c, cell.r)) {
+        const jumps = getValidJumps(cell.c, cell.r);
+        const now = performance.now();
+        const isDoubleClick = lastClickCell && lastClickCell.c === cell.c && lastClickCell.r === cell.r && (now - lastClickTime < 340);
+        lastClickTime = now;
+        lastClickCell = cell;
+
+        if (isDoubleClick && jumps.length === 1) {
+          stopDemoPlayback();
+          executeJump(cell.c, cell.r, jumps[0].c, jumps[0].r);
+          pointerState = null;
+          return;
+        }
+
+        selectedCell = { c: cell.c, r: cell.r };
+        validTargets = jumps;
+        pointerState = {
+          id: e.pointerId,
+          kind: 'drag-jump',
+          startX: pos.x,
+          startY: pos.y,
+          curX: pos.x,
+          curY: pos.y,
+          moved: false,
+          srcC: cell.c,
+          srcR: cell.r,
+          snapTarget: null
+        };
+        updateCursor();
+        requestRender();
+        return;
+      }
+
+      // 3. Empty cell: prepare to pan (if not moved, clicking Row 100 selects target column, else deselects)
+      pointerState = {
+        id: e.pointerId,
+        kind: 'empty-pan',
+        startX: pos.x,
+        startY: pos.y,
+        lastX: pos.x,
+        lastY: pos.y,
+        moved: false,
+        cell
+      };
+      updateCursor();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getCanvasPos(e);
+
+      if (activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, pos);
+      }
+
+      // Pinch zoom
+      if (activeTouches.size === 2 && pointerState && pointerState.kind === 'pinch') {
+        const pts = [...activeTouches.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 0 && dist > 0) {
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
+          zoomAt(dist / lastPinchDist, midX, midY);
+        }
+        lastPinchDist = dist;
+        return;
+      }
+
+      const cell = screenToCell(pos.x, pos.y);
+      const hoverChanged = (hoverCell?.c !== cell?.c || hoverCell?.r !== cell?.r);
+      hoverCell = cell;
+
+      if (cell) {
+        const h = cell.r - BASELINE_ROW_IDX;
+        const hStr = h > 0 ? ` (+${h} ${CN_HEIGHTS[h] || ''})` : (h === 0 ? ' (基準線)' : '');
+        hudCoord.textContent = `C${cell.c + 1} · R${cell.r + 1}${hStr}`;
+      } else {
+        hudCoord.textContent = '—';
+      }
+
+      if (!pointerState) {
+        updateCursor();
+        if (hoverChanged) requestRender();
+        return;
+      }
+
+      if (pointerState.kind === 'pan' || pointerState.kind === 'empty-pan') {
+        const dx = pos.x - pointerState.lastX;
+        const dy = pos.y - pointerState.lastY;
+        if (!pointerState.moved && Math.hypot(pos.x - pointerState.startX, pos.y - pointerState.startY) > 5) {
+          pointerState.moved = true;
+          updateCursor();
+        }
+        if (pointerState.moved) {
+          cam.x -= dx / cam.cellPx;
+          cam.y -= dy / cam.cellPx;
+          clampCamera();
+          requestRender();
+          updateMinimap();
+        }
+        pointerState.lastX = pos.x;
+        pointerState.lastY = pos.y;
+        return;
+      }
+
+      if (pointerState.kind === 'edit-paint') {
+        if (cell) applyEditCell(cell.c, cell.r, pointerState.editVal, pointerState.editChanges);
+        return;
+      }
+
+      if (pointerState.kind === 'drag-jump') {
+        pointerState.curX = pos.x;
+        pointerState.curY = pos.y;
+        if (!pointerState.moved && Math.hypot(pos.x - pointerState.startX, pos.y - pointerState.startY) > 8) {
+          pointerState.moved = true;
+          updateCursor();
+        }
+        if (pointerState.moved) {
+          // Snap to nearest valid landing cell within 0.9 cells
+          let best = null;
+          let bestDist = cam.cellPx * 0.95;
+          for (const vt of validTargets) {
+            const vp = worldToScreen(vt.c, GRID_SIZE - 1 - vt.r);
+            const d = Math.hypot(pos.x - (vp.x + cam.cellPx * 0.5), pos.y - (vp.y + cam.cellPx * 0.5));
+            if (d < bestDist) {
+              bestDist = d;
+              best = vt;
+            }
+          }
+          pointerState.snapTarget = best;
+          requestRender();
+        }
+      }
+    });
+
+    function finishPointer(e) {
+      activeTouches.delete(e.pointerId);
+      if (!pointerState) return;
+      if (pointerState.kind === 'pinch') {
+        if (activeTouches.size < 2) pointerState = null;
+        return;
+      }
+
+      if (pointerState.kind === 'edit-paint') {
+        if (pointerState.editChanges.length > 0) {
+          undoStack.push({ type: 'edit', changes: pointerState.editChanges });
+          redoStack.length = 0;
+          updateUI();
+        }
+      } else if (pointerState.kind === 'drag-jump') {
+        if (pointerState.moved && pointerState.snapTarget) {
+          stopDemoPlayback();
+          executeJump(pointerState.srcC, pointerState.srcR, pointerState.snapTarget.c, pointerState.snapTarget.r);
+        }
+      } else if (pointerState.kind === 'empty-pan' && !pointerState.moved) {
+        if (pointerState.cell && pointerState.cell.r === TARGET_ROW_IDX) {
+          targetCol = pointerState.cell.c;
+          autoTargetCol = false;
+          chkAutoTarget.checked = false;
+          recomputeDistBuckets();
+          lastDeltaInfo = null;
+          updateUI();
+          showToast(`已鎖定目標格：第 ${targetCol + 1} 欄・第五行`, 1800);
+        } else {
+          selectedCell = null;
+          validTargets = [];
+        }
+      }
+
+      pointerState = null;
+      updateCursor();
+      requestRender();
+    }
+
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const pos = getCanvasPos(e);
+      const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+      zoomAt(factor, pos.x, pos.y);
+    }, { passive: false });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (proofModal.classList.contains('open')) {
+        if (e.key === 'Escape') proofModal.classList.remove('open');
+        return;
+      }
+      if (e.code === 'Space') {
+        spaceHeld = true;
+        updateCursor();
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && key === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (key === 'z' && !e.ctrlKey && !e.metaKey) {
+        undo();
+        return;
+      }
+      if (key === 'y' && !e.ctrlKey && !e.metaKey) {
+        redo();
+        return;
+      }
+      if (key === 'r' && !e.ctrlKey && !e.metaKey) {
+        loadPreset(currentPreset);
+        return;
+      }
+      if (key === 'escape') {
+        selectedCell = null;
+        validTargets = [];
+        requestRender();
+        return;
+      }
+
+      // Arrow keys / WASD jump when a soldier is selected
+      if (selectedCell && mode === 'play') {
+        const dirMap = {
+          arrowup: [0, 2], w: [0, 2],
+          arrowdown: [0, -2], s: [0, -2],
+          arrowleft: [-2, 0], a: [-2, 0],
+          arrowright: [2, 0], d: [2, 0]
+        };
+        const dir = dirMap[key];
+        if (dir) {
+          e.preventDefault();
+          const tc = selectedCell.c + dir[0];
+          const tr = selectedCell.r + dir[1];
+          if (validTargets.some(v => v.c === tc && v.r === tr)) {
+            stopDemoPlayback();
+            executeJump(selectedCell.c, selectedCell.r, tc, tr);
+          }
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        spaceHeld = false;
+        updateCursor();
+      }
+    });
+
+    // =========================================================================
+    // Button Event Wiring
+    // =========================================================================
+    modePlayBtn.addEventListener('click', () => setMode('play'));
+    modeEditBtn.addEventListener('click', () => setMode('edit'));
+    btnUndo.addEventListener('click', undo);
+    btnRedo.addEventListener('click', redo);
+    btnReset.addEventListener('click', () => loadPreset(currentPreset));
+
+    btnWeights.addEventListener('click', () => {
+      showWeights = !showWeights;
+      btnWeights.classList.toggle('toggled', showWeights);
+      requestRender();
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnSound.classList.toggle('toggled', soundEnabled);
+      btnSound.textContent = soundEnabled ? '🔊 音效' : '🔇 靜音';
+    });
+
+    btnTheme.addEventListener('click', () => {
+      const next = isLightMode() ? 'dark' : 'light';
+      localThemeOverride = next;
+      document.body.setAttribute('data-local-theme', next);
+      updateMinimap();
+      requestRender();
+    });
+
+    btnProof.addEventListener('click', () => proofModal.classList.add('open'));
+    btnCloseProof.addEventListener('click', () => proofModal.classList.remove('open'));
+    proofModal.addEventListener('click', (e) => {
+      if (e.target === proofModal) proofModal.classList.remove('open');
+    });
+
+    btnMobilePanel.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => zoomAt(1.28, viewW * 0.5, viewH * 0.5));
+    document.getElementById('btnZoomOut').addEventListener('click', () => zoomAt(1 / 1.28, viewW * 0.5, viewH * 0.5));
+    document.getElementById('btnFocusFrontier').addEventListener('click', () => focusFrontier(38));
+    document.getElementById('btnFitAll').addEventListener('click', fitWholeBoard);
+    document.getElementById('btnFocusHighest').addEventListener('click', focusHighestPeg);
+
+    presetButtons.full.addEventListener('click', () => loadPreset('full'));
+    presetButtons.fullDemo4.addEventListener('click', () => loadPreset('fullDemo4', { autoStartDemo: true }));
+    presetButtons.d1.addEventListener('click', () => loadPreset('d1'));
+    presetButtons.d2.addEventListener('click', () => loadPreset('d2'));
+    presetButtons.d3.addEventListener('click', () => loadPreset('d3'));
+    presetButtons.d4.addEventListener('click', () => loadPreset('d4'));
+    presetButtons.empty.addEventListener('click', () => loadPreset('empty'));
+
+    btnDemoPlay.addEventListener('click', toggleDemoPlay);
+    btnDemoNext.addEventListener('click', () => {
+      stopDemoPlayback();
+      stepDemoOnce();
+    });
+
+    chkAutoTarget.addEventListener('change', () => {
+      autoTargetCol = chkAutoTarget.checked;
+      if (autoTargetCol) {
+        const hi = findHighestPeg();
+        if (hi && hi.r > BASELINE_ROW_IDX) {
+          targetCol = hi.c;
+          recomputeDistBuckets();
+          updateUI();
+          requestRender();
+        }
+      }
+    });
+
+    chkAllowAbove.addEventListener('change', () => {
+      allowAboveEdit = chkAllowAbove.checked;
+    });
+
+    chkAutoSelect.addEventListener('change', () => {
+      autoSelectChain = chkAutoSelect.checked;
+    });
+
+    // Live theme sync with Antigravity host
+    window.addEventListener('themechange', () => {
+      localThemeOverride = null;
+      document.body.removeAttribute('data-local-theme');
+      updateMinimap();
+      requestRender();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // Initialize
+    // =========================================================================
+    resizeCanvas();
+    loadPreset('full');
+  })();
+  </script>
+</body>
+</html>
