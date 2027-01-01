@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>康威士兵實驗室 · 100×100 跳格挑戰</title>
-  <meta name="description" content="100×100 康威士兵（Conway's Soldiers）互動跳棋實驗室：基準線在第95列、下方放滿9500顆棋子，挑戰跳躍至上方五格遠的目標線，內建黃金比例勢能儀與經典示範。" />
+  <title>康威士兵實驗室 · 200×200 跳格挑戰</title>
+  <meta name="description" content="200×200 康威士兵（Conway's Soldiers）互動跳棋實驗室：基準線在第195列、下方放滿39000顆棋子，挑戰跳躍至上方五格遠的目標線，內建黃金比例勢能儀與經典示範。" />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -743,7 +743,7 @@
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
         <h1>康威士兵實驗室</h1>
-        <span class="brand-sub">100×100 · 第95列基準線 · 挑戰第5行</span>
+        <span class="brand-sub">200×200 · 第195列基準線 · 挑戰第5行</span>
       </div>
 
       <div class="toolbar">
@@ -765,7 +765,7 @@
 
     <main class="workspace">
       <div class="stage-wrap" id="stageWrap">
-        <canvas id="board" aria-label="100×100 康威士兵棋盤"></canvas>
+        <canvas id="board" aria-label="200×200 康威士兵棋盤"></canvas>
 
         <!-- Top-left Live Telemetry -->
         <div class="hud-top-left">
@@ -782,7 +782,7 @@
             <span class="hud-sep"></span>
             <div class="hud-stat">
               <span class="hud-label">場上棋子</span>
-              <span class="hud-val" id="hudPegs">9,500</span>
+              <span class="hud-val" id="hudPegs">39,000</span>
             </div>
             <span class="hud-sep"></span>
             <div class="hud-stat">
@@ -803,18 +803,18 @@
           </div>
           <div class="cam-group">
             <button id="btnFocusFrontier" class="cam-btn" type="button">聚焦前線</button>
-            <button id="btnFitAll" class="cam-btn" type="button">100×100 全覽</button>
+            <button id="btnFitAll" class="cam-btn" type="button">200×200 全覽</button>
             <button id="btnFocusHighest" class="cam-btn" type="button">追蹤最高兵</button>
           </div>
         </div>
 
-        <!-- Bottom-right 100×100 Minimap -->
+        <!-- Bottom-right 200×200 Minimap -->
         <div class="minimap-box" id="minimapBox">
           <div class="minimap-header">
-            <span>100×100 全圖</span>
-            <span id="minimapCoords">第95列基準線</span>
+            <span>200×200 全圖</span>
+            <span id="minimapCoords">第195列基準線</span>
           </div>
-          <canvas id="minimap" width="100" height="100" title="點擊或拖曳移動視角"></canvas>
+          <canvas id="minimap" width="200" height="200" title="點擊或拖曳移動視角"></canvas>
         </div>
       </div>
 
@@ -823,12 +823,12 @@
         <section class="panel-section">
           <div class="section-title">
             <span>康威黃金比例勢能儀</span>
-            <span id="targetColLabel">目標：第 50 欄 · 五</span>
+            <span id="targetColLabel">目標：第 100 欄 · 五</span>
           </div>
 
           <div class="potential-card">
             <div class="pot-row">
-              <span class="pot-number" id="potValue">0.999999999964</span>
+              <span class="pot-number" id="potValue">0.999999999999…</span>
               <span class="pot-limit">/ 1.000000000000</span>
             </div>
             <div class="pot-bar-track">
@@ -836,7 +836,7 @@
             </div>
             <div class="pot-meta">
               <span>距離目標線門檻還差</span>
-              <strong id="potDeficit">3.55 × 10⁻¹¹</strong>
+              <strong id="potDeficit">1.26 × 10⁻²¹</strong>
             </div>
             <div class="pot-row">
               <span class="delta-badge" id="deltaBadge">準備就緒 · 點選第5行可切換目標欄</span>
@@ -856,12 +856,12 @@
 
           <div class="preset-grid">
             <button class="preset-btn full-span active" id="presetFull" type="button">
-              <span class="preset-name">滿格大軍（9,500 顆棋子）</span>
-              <span class="preset-desc">第 1～95 列全滿，直接挑戰上方 5 格目標線</span>
+              <span class="preset-name">滿格大軍（39,000 顆棋子）</span>
+              <span class="preset-desc">第 1～195 列全滿，直接挑戰上方 5 格目標線</span>
             </button>
             <button class="preset-btn full-span" id="presetFullDemo4" type="button">
               <span class="preset-name">在滿格大軍示範跳到第四行</span>
-              <span class="preset-desc">從 9,500 顆棋子開始，19 步精準跳到極限「四」</span>
+              <span class="preset-desc">從 39,000 顆棋子開始，19 步精準跳到極限「四」</span>
             </button>
             <button class="preset-btn" id="presetD1" type="button">
               <span class="preset-name">第一行 · 2 兵</span>
@@ -917,8 +917,8 @@
           </div>
           <ul class="tips-list">
             <li><strong>跳棋</strong>：點選棋子再點發光目標格，或直接<strong>拖曳棋子</strong>跳躍；選取後也可用方向鍵跳。</li>
-            <li><strong>移動視角</strong>：拖曳空白處、右鍵拖曳，或點右下角 100×100 全圖。</li>
-            <li><strong>縮放棋盤</strong>：滾輪縮放（可拉遠看整張 100×100 棋盤）。</li>
+            <li><strong>移動視角</strong>：拖曳空白處、右鍵拖曳，或點右下角 200×200 全圖。</li>
+            <li><strong>縮放棋盤</strong>：滾輪縮放（可拉遠看整張 200×200 棋盤）。</li>
             <li><strong>快捷鍵</strong>：<code>Z</code> 復原、<code>Y</code> 重做、<code>R</code> 重置、<code>Space</code>+拖曳平移。</li>
           </ul>
         </section>
@@ -949,13 +949,13 @@
       </p>
       <p>
         <strong>2. 即使基準線下方「無限大」全放滿棋子，總勢能剛好等於 1：</strong><br />
-        基準線第 95 列距離第五行（第 100 列）正好 5 格，整個無限下半平面的總權重為
+        基準線第 195 列距離第五行（第 200 列）正好 5 格，整個無限下半平面的總權重為
         <code>(σ⁵ + 2σ⁴) / (1 − σ) = σ³ + 2σ² = σ + σ² = 1</code>。
       </p>
       <p>
         <strong>3. 有限顆棋子永遠嚴格小於 1：</strong><br />
-        在我們這張 <strong>100×100 棋盤</strong>（下方 9,500 顆棋子全滿）中，初始總勢能是
-        <code>0.999999999964... &lt; 1</code>，永遠差了約 <code>3.55 × 10⁻¹¹</code>！因為目標格單獨一格就需要勢能 <code>1.0</code>，而跳躍永遠無法讓勢能上升，所以在有限步內<strong>絕對不可能到達第五行</strong>——但第四行（門檻內總勢能可達 1.618）最少只要 20 顆棋子就能達陣！
+        在我們這張 <strong>200×200 棋盤</strong>（下方 39,000 顆棋子全滿）中，初始總勢能是
+        <code>0.9999999999999999999987... &lt; 1</code>，永遠差了約 <code>1.26 × 10⁻²¹</code>！因為目標格單獨一格就需要勢能 <code>1.0</code>，而跳躍永遠無法讓勢能上升，所以在有限步內<strong>絕對不可能到達第五行</strong>——但第四行（門檻內總勢能可達 1.618）最少只要 20 顆棋子就能達陣！
       </p>
       <p>
         你可以點選工具列的<strong>「權重 σᵈ」</strong>，邊跳邊觀察每一跳如何完美遵守 <code>σᵈ⁺² + σᵈ⁺¹ = σᵈ</code>。
@@ -969,34 +969,53 @@
 
     // =========================================================================
     // Constants & Board Geometry
-    // 100×100 grid:
-    //   c = 0..99  -> Column 1..100 (left to right)
-    //   r = 0..99  -> Row 1..100 (bottom to top)
-    //   Row 95 (r = 94) is the top row of the baseline soldier territory!
-    //   Baseline horizontal line separates r = 94 (Row 95) and r = 95 (Row 96).
+    // 200×200 grid:
+    //   c = 0..199  -> Column 1..200 (left to right)
+    //   r = 0..199  -> Row 1..200 (bottom to top)
+    //   Row 195 (r = 194) is the top row of the baseline soldier territory!
+    //   Baseline horizontal line separates r = 194 (Row 195) and r = 195 (Row 196).
     //   Above baseline (5 rows):
-    //     r = 95 -> Row 96  (+1, 一)
-    //     r = 96 -> Row 97  (+2, 二)
-    //     r = 97 -> Row 98  (+3, 三)
-    //     r = 98 -> Row 99  (+4, 四 · 已知極限)
-    //     r = 99 -> Row 100 (+5, 五 · 目標線)
+    //     r = 195 -> Row 196 (+1, 一)
+    //     r = 196 -> Row 197 (+2, 二)
+    //     r = 197 -> Row 198 (+3, 三)
+    //     r = 198 -> Row 199 (+4, 四 · 已知極限)
+    //     r = 199 -> Row 200 (+5, 五 · 目標線)
     // =========================================================================
-    const GRID_SIZE = 100;
-    const BASELINE_ROW_IDX = 94; // 0-indexed -> Row 95 (95 rows below/on baseline: 0..94)
-    const TARGET_ROW_IDX = 99;   // 0-indexed -> Row 100 (+5 above baseline)
-    const CENTER_COL = 49;       // 0-indexed -> Column 50
+    const GRID_SIZE = 200;
+    const BASELINE_ROW_IDX = 194; // 0-indexed -> Row 195 (195 rows below/on baseline: 0..194)
+    const TARGET_ROW_IDX = 199;   // 0-indexed -> Row 200 (+5 above baseline)
+    const CENTER_COL = 99;        // 0-indexed -> Column 100
     const CN_HEIGHTS = ['', '一', '二', '三', '四', '五'];
 
     const SIGMA = (Math.sqrt(5) - 1) / 2;
-    const MAX_DIST = 210;
+    const MAX_DIST = 410;
     const SIGMA_POW = new Float64Array(MAX_DIST);
     SIGMA_POW[0] = 1;
     for (let i = 1; i < MAX_DIST; i++) {
       SIGMA_POW[i] = SIGMA_POW[i - 1] * SIGMA;
     }
 
+    // 60-digit BigInt fixed-point powers of sigma so 200×200 deficit (~1.26e-21) stays exact
+    const POT_DECIMALS = 60;
+    const POT_SCALE = 10n ** BigInt(POT_DECIMALS);
+    function bigIntSqrt(n) {
+      let x = n;
+      let y = (x + 1n) >> 1n;
+      while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1n;
+      }
+      return x;
+    }
+    const SIGMA_FIXED = (bigIntSqrt(5n * POT_SCALE * POT_SCALE) - POT_SCALE) / 2n;
+    const SIGMA_POW_FIXED = new Array(MAX_DIST);
+    SIGMA_POW_FIXED[0] = POT_SCALE;
+    for (let i = 1; i < MAX_DIST; i++) {
+      SIGMA_POW_FIXED[i] = (SIGMA_POW_FIXED[i - 1] * SIGMA_FIXED + POT_SCALE / 2n) / POT_SCALE;
+    }
+
     // Verified minimal formations & move sequences (relative to x=CENTER_COL, y=BASELINE_ROW_IDX)
-    // Every single move sequence also works directly on the full 9,500-soldier board!
+    // Every single move sequence also works directly on the full 39,000-soldier board!
     const PRESET_SOLUTIONS = {
       d1: {
         title: '第一行示範（2兵 · 1步）',
@@ -1351,21 +1370,37 @@
       maxHeightReached = maxH;
     }
 
-    function computePotentialExact() {
-      // Kahan compensated sum from smallest weights (largest distance) to largest
-      let sum = 0;
-      let comp = 0;
+    function computePotentialFixed() {
+      let total = 0n;
       for (let d = MAX_DIST - 1; d >= 0; d--) {
         const cnt = distCounts[d];
         if (cnt > 0) {
-          const term = cnt * SIGMA_POW[d];
-          const y = term - comp;
-          const t = sum + y;
-          comp = (t - sum) - y;
-          sum = t;
+          total += BigInt(cnt) * SIGMA_POW_FIXED[d];
         }
       }
-      return sum;
+      return total;
+    }
+
+    function formatPotentialFixed(valFixed) {
+      const intPart = valFixed / POT_SCALE;
+      const fracStr = (valFixed % POT_SCALE).toString().padStart(POT_DECIMALS, '0');
+      const top12 = fracStr.slice(0, 12);
+      // Never round a strictly < 1 potential up to 1.000000000000
+      if (valFixed < POT_SCALE && top12 === '999999999999') {
+        return '0.999999999999…';
+      }
+      return `${intPart}.${top12}`;
+    }
+
+    function bigFixedToNumber(valFixed) {
+      if (valFixed <= 0n) return 0;
+      const s = valFixed.toString();
+      if (s.length <= POT_DECIMALS) {
+        const leadZeros = POT_DECIMALS - s.length;
+        const mant = Number(s.slice(0, 15)) / Math.pow(10, Math.min(15, s.length) - 1);
+        return mant * Math.pow(10, -(leadZeros + 1));
+      }
+      return Number(valFixed) / Math.pow(10, POT_DECIMALS);
     }
 
     function computeJumpDelta(c1, r1, mc, mr, c2, r2) {
@@ -1493,7 +1528,7 @@
         playMilestoneSound(newH);
         const label = CN_HEIGHTS[newH] || `+${newH}`;
         if (newH === 4) {
-          showToast(`已到達第「四」行（第 99 列）！這是康威證明能到達的最高極限！`, 3800);
+          showToast(`已到達第「四」行（第 199 列）！這是康威證明能到達的最高極限！`, 3800);
         } else if (newH === 5) {
           showToast(`到達第「五」行目標線！（沙盒模式）`, 3200);
         } else {
@@ -1783,22 +1818,22 @@
 
     function zoomAt(factor, sx, sy) {
       const before = screenToWorld(sx, sy);
-      const minCell = Math.max(4, Math.min(viewW, viewH) / (GRID_SIZE + 8));
+      const minCell = Math.max(1.8, Math.min(viewW, viewH) / (GRID_SIZE + 12));
       cam.cellPx = Math.max(minCell, Math.min(68, cam.cellPx * factor));
       const after = screenToWorld(sx, sy);
       cam.x += before.x - after.x;
       cam.y += before.y - after.y;
       clampCamera();
-      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      zoomReadout.textContent = `${cam.cellPx < 10 ? cam.cellPx.toFixed(1) : Math.round(cam.cellPx)}px`;
       requestRender();
       updateMinimap();
     }
 
     function focusFrontier(cellSize = 38) {
-      const minCell = Math.max(4, Math.min(viewW, viewH) / (GRID_SIZE + 8));
+      const minCell = Math.max(1.8, Math.min(viewW, viewH) / (GRID_SIZE + 12));
       cam.cellPx = Math.max(minCell, Math.min(60, cellSize));
       cam.x = CENTER_COL + 0.5;
-      // Show Row 100 (worldY=0) near top with breathing room, baseline at worldY=5
+      // Show Row 200 (worldY=0) near top with breathing room, baseline at worldY=5
       cam.y = Math.max(4.5, (viewH * 0.36) / cam.cellPx);
       clampCamera();
       zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
@@ -1808,12 +1843,12 @@
 
     function fitWholeBoard() {
       const pad = 44;
-      const cell = Math.max(3.5, Math.min((viewW - pad * 2) / GRID_SIZE, (viewH - pad * 2) / GRID_SIZE));
+      const cell = Math.max(1.8, Math.min((viewW - pad * 2) / GRID_SIZE, (viewH - pad * 2) / GRID_SIZE));
       cam.cellPx = cell;
       cam.x = GRID_SIZE * 0.5;
       cam.y = GRID_SIZE * 0.5;
       clampCamera();
-      zoomReadout.textContent = `${Math.round(cam.cellPx)}px`;
+      zoomReadout.textContent = `${cam.cellPx < 10 ? cam.cellPx.toFixed(1) : Math.round(cam.cellPx)}px`;
       requestRender();
       updateMinimap();
     }
@@ -1849,15 +1884,16 @@
       btnUndo.disabled = undoStack.length === 0;
       btnRedo.disabled = redoStack.length === 0;
 
-      // Conway potential readout
-      const pot = computePotentialExact();
-      const deficit = 1 - pot;
-      potValueEl.textContent = pot.toFixed(12);
-      const pct = Math.max(0, Math.min(100, pot * 100));
+      // Conway potential readout (60-digit exact BigInt fixed-point)
+      const potFixed = computePotentialFixed();
+      const deficitFixed = POT_SCALE - potFixed;
+      potValueEl.textContent = formatPotentialFixed(potFixed);
+      const potApprox = bigFixedToNumber(potFixed);
+      const pct = Math.max(0, Math.min(100, potApprox * 100));
       potBarEl.style.width = `${pct.toFixed(3)}%`;
 
-      if (deficit > 0) {
-        potDeficitEl.textContent = formatSci(deficit);
+      if (deficitFixed > 0n) {
+        potDeficitEl.textContent = formatSci(bigFixedToNumber(deficitFixed));
       } else {
         potDeficitEl.textContent = '已達標（沙盒模式）';
       }
@@ -1881,7 +1917,7 @@
       const data = minimapImgData.data;
 
       for (let r = 0; r < GRID_SIZE; r++) {
-        const y = GRID_SIZE - 1 - r; // top row of minimap is r=99 (Row 100)
+        const y = GRID_SIZE - 1 - r; // top row of minimap is r=199 (Row 200)
         const isAbove = r > BASELINE_ROW_IDX;
         const rowOff = r * GRID_SIZE;
         for (let c = 0; c < GRID_SIZE; c++) {
@@ -1902,11 +1938,11 @@
 
       // Baseline at y = 5
       mctx.fillStyle = pal.baseline;
-      mctx.fillRect(0, 5, GRID_SIZE, 1);
+      mctx.fillRect(0, 5, GRID_SIZE, 2);
 
       // Target line at y = 0
       mctx.fillStyle = pal.targetLine;
-      mctx.fillRect(0, 0, GRID_SIZE, 1);
+      mctx.fillRect(0, 0, GRID_SIZE, 2);
 
       // Current viewport rectangle
       const tl = screenToWorld(0, 0);
@@ -1917,8 +1953,8 @@
       const vh = Math.min(GRID_SIZE, br.y) - vy;
 
       mctx.strokeStyle = isLightMode() ? '#0f172a' : '#ffffff';
-      mctx.lineWidth = 1.5;
-      mctx.strokeRect(vx + 0.5, vy + 0.5, Math.max(4, vw), Math.max(4, vh));
+      mctx.lineWidth = 2.5;
+      mctx.strokeRect(vx + 1, vy + 1, Math.max(6, vw), Math.max(6, vh));
     }
 
     let minimapDragging = false;
@@ -2003,12 +2039,17 @@
           ctx.strokeStyle = pal.pegFrontierRim;
           ctx.stroke();
         }
-      } else {
-        // Fast crisp circle for zoomed-out 100×100 view
+      } else if (radius >= 2.2) {
+        // Fast crisp circle for medium zoomed-out view
         ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(1.4, radius), 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = isFrontier ? pal.pegFrontierFill : pal.pegFill;
         ctx.fill();
+      } else {
+        // Ultra-fast square fill for zoomed-out 200×200 overview (39,000 pegs at 60fps)
+        const d = Math.max(1.2, radius * 1.9);
+        ctx.fillStyle = isFrontier ? pal.pegFrontierFill : pal.pegFill;
+        ctx.fillRect(cx - d * 0.5, cy - d * 0.5, d, d);
       }
       ctx.restore();
     }
@@ -2035,25 +2076,25 @@
 
       const boardTL = worldToScreen(0, 0);
       const boardBR = worldToScreen(GRID_SIZE, GRID_SIZE);
-      const baselineScreenY = worldToScreen(0, 5).y; // Between Row 96 (wy=4) and Row 95 (wy=5)
+      const baselineScreenY = worldToScreen(0, 5).y; // Between Row 196 (wy=4) and Row 195 (wy=5)
 
       // 1. Board territory fills
       const bx = boardTL.x;
       const bw = boardBR.x - boardTL.x;
 
-      // Upper 5 frontier rows (Row 100..96 -> wy=0..5)
+      // Upper 5 frontier rows (Row 200..196 -> wy=0..5)
       ctx.fillStyle = pal.bgAbove;
       ctx.fillRect(bx, boardTL.y, bw, baselineScreenY - boardTL.y);
 
-      // Row 100 (+5 Target Row, wy=0..1) tint
+      // Row 200 (+5 Target Row, wy=0..1) tint
       ctx.fillStyle = pal.bgTargetRow;
       ctx.fillRect(bx, boardTL.y, bw, s);
 
-      // Row 99 (+4 Limit Row, wy=1..2) subtle tint
+      // Row 199 (+4 Limit Row, wy=1..2) subtle tint
       ctx.fillStyle = pal.bgRow4;
       ctx.fillRect(bx, boardTL.y + s, bw, s);
 
-      // Lower 95 soldier rows (Row 95..1 -> wy=5..100) midnight-blue tint
+      // Lower 195 soldier rows (Row 195..1 -> wy=5..200) midnight-blue tint
       ctx.fillStyle = pal.bgBelow;
       ctx.fillRect(bx, baselineScreenY, bw, boardBR.y - baselineScreenY);
 
@@ -2080,7 +2121,7 @@
       }
 
       // 3. Grid lines
-      const drawEvery = s < 7 ? 5 : 1;
+      const drawEvery = s < 4 ? 10 : s < 7 ? 5 : 1;
       ctx.lineWidth = 1;
 
       // Vertical grid lines
@@ -2105,15 +2146,16 @@
       ctx.strokeStyle = pal.gridAbove;
       ctx.stroke();
 
-      // Major 10-cell grid lines when zoomed out
+      // Major grid lines when zoomed out
       if (s < 16) {
+        const majorEvery = s < 5 ? 25 : 10;
         ctx.beginPath();
-        for (let c = 0; c <= GRID_SIZE; c += 10) {
+        for (let c = 0; c <= GRID_SIZE; c += majorEvery) {
           const x = Math.round(worldToScreen(c, 0).x) + 0.5;
           ctx.moveTo(x, boardTL.y);
           ctx.lineTo(x, boardBR.y);
         }
-        for (let wy = 5; wy <= GRID_SIZE; wy += 10) {
+        for (let wy = 5; wy <= GRID_SIZE; wy += majorEvery) {
           const y = Math.round(worldToScreen(0, wy).y) + 0.5;
           ctx.moveTo(boardTL.x, y);
           ctx.lineTo(boardBR.x, y);
@@ -2380,11 +2422,11 @@
         }
       }
 
-      // Row numbers below baseline (95, 90, 85...)
-      const step = s >= 24 ? 5 : s >= 12 ? 10 : 20;
+      // Row numbers below baseline (195, 190, 185...)
+      const step = s >= 24 ? 5 : s >= 12 ? 10 : s >= 6 ? 20 : 40;
       ctx.font = '600 11px ui-monospace, monospace';
       ctx.fillStyle = pal.labelColor;
-      for (let rowNum = 95; rowNum >= 1; rowNum -= step) {
+      for (let rowNum = BASELINE_ROW_IDX + 1; rowNum >= 1; rowNum -= step) {
         const r = rowNum - 1;
         const wy = GRID_SIZE - 1 - r;
         const cy = worldToScreen(0, wy).y + s * 0.5;
@@ -2402,13 +2444,13 @@
         const ty = boardTL.y + (s >= 22 ? s * 0.5 : -10);
         if (ty > 56 && ty < viewH - 50) {
           ctx.fillStyle = pal.labelTarget;
-          ctx.fillText('目標線 · 第 100 列 (+5，已證明不可達)', rightEdge, ty);
+          ctx.fillText('目標線 · 第 200 列 (+5，已證明不可達)', rightEdge, ty);
         }
 
         // Baseline callout
         if (baselineScreenY > 68 && baselineScreenY < viewH - 50) {
           ctx.fillStyle = pal.baseline;
-          ctx.fillText('基準線 · 第 95 列', rightEdge, baselineScreenY - 10);
+          ctx.fillText('基準線 · 第 195 列', rightEdge, baselineScreenY - 10);
         }
       }
 
@@ -2444,7 +2486,7 @@
     function applyEditCell(c, r, val, changes) {
       if (!inBounds(c, r)) return;
       if (val === 1 && !allowAboveEdit && r > BASELINE_ROW_IDX) {
-        showToast('預設僅能在基準線（第 95 列）及下方擺放棋子', 1900);
+        showToast('預設僅能在基準線（第 195 列）及下方擺放棋子', 1900);
         return;
       }
       const prev = board[idx(c, r)];
