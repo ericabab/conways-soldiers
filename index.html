@@ -280,6 +280,60 @@
       background: rgba(25, 32, 44, 0.14);
     }
 
+    /* Integrity / Anti-cheat verification pill */
+    .integrity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .integrity-badge.clean {
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #4ade80;
+    }
+    body[data-local-theme="light"] .integrity-badge.clean {
+      background: rgba(22, 163, 74, 0.11);
+      border-color: rgba(22, 163, 74, 0.35);
+      color: #15803d;
+    }
+    .integrity-badge.edited {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+    body[data-local-theme="light"] .integrity-badge.edited {
+      background: rgba(217, 119, 6, 0.14);
+      border-color: rgba(217, 119, 6, 0.5);
+      color: #b45309;
+    }
+    .integrity-badge.sandbox {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      color: #fca5a5;
+    }
+    body[data-local-theme="light"] .integrity-badge.sandbox {
+      background: rgba(220, 38, 38, 0.13);
+      border-color: rgba(220, 38, 38, 0.55);
+      color: #b91c1c;
+    }
+
+    .cam-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .cam-btn.undo-hot:not(:disabled) {
+      color: #ffca8a;
+    }
+    body[data-local-theme="light"] .cam-btn.undo-hot:not(:disabled) {
+      color: #b45309;
+    }
+
     /* Toast banner for milestones / notifications */
     .toast {
       position: absolute;
@@ -752,7 +806,7 @@
           <button id="modeEdit" class="seg-btn" type="button">擺放棋子</button>
         </div>
 
-        <button id="btnUndo" class="btn" type="button" title="復原 (Z / Ctrl+Z)" disabled>↩ 復原</button>
+        <button id="btnUndo" class="btn" type="button" title="復原上一步 (Z / Ctrl+Z)" disabled>↩ 復原上一步</button>
         <button id="btnRedo" class="btn" type="button" title="重做 (Y / Ctrl+Y)" disabled>↪ 重做</button>
         <button id="btnReset" class="btn" type="button" title="重置目前陣型 (R)">重置</button>
         <button id="btnWeights" class="btn" type="button" title="在格子上顯示黃金比例權重 σᵈ">權重 σᵈ</button>
@@ -775,6 +829,8 @@
               <span class="hud-val highlight" id="hudMaxHeight">基準線 (0 / 5)</span>
             </div>
             <span class="hud-sep"></span>
+            <span class="integrity-badge clean" id="hudIntegrity" title="紀錄本局是否曾使用手動擺放模式">✓ 原盤無擺放</span>
+            <span class="hud-sep"></span>
             <div class="hud-stat">
               <span class="hud-label">跳躍步數</span>
               <span class="hud-val" id="hudMoves">0</span>
@@ -794,8 +850,12 @@
 
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-        <!-- Bottom-left Camera Controls -->
+        <!-- Bottom-left Camera & Quick Undo Controls -->
         <div class="hud-bottom-left">
+          <div class="cam-group">
+            <button id="btnFloatUndo" class="cam-btn undo-hot" type="button" title="復原上一步 (Z / Ctrl+Z)" disabled>↩ 復原上一步</button>
+            <button id="btnFloatRedo" class="cam-btn" type="button" title="重做 (Y / Ctrl+Y)" disabled>↪ 重做</button>
+          </div>
           <div class="cam-group">
             <button id="btnZoomOut" class="cam-btn" type="button" title="縮小">−</button>
             <span class="zoom-readout" id="zoomReadout">38px</span>
@@ -1076,6 +1136,11 @@
     // State
     // =========================================================================
     const board = new Uint8Array(GRID_SIZE * GRID_SIZE);
+    const pegEdited = new Uint8Array(GRID_SIZE * GRID_SIZE); // 1 if placed or tainted by manual Edit mode
+    let hasUsedEdit = false;
+    let hasEditedAboveBaseline = false;
+    let editChangeCount = 0;
+
     let pegCount = 0;
     let moveCount = 0;
     let maxHeightReached = 0;
@@ -1092,7 +1157,7 @@
     let localThemeOverride = null; // null | 'dark' | 'light'
 
     // History for unlimited undo/redo
-    // Entries: { type: 'jump', c1, r1, mc, mr, c2, r2 } | { type: 'edit', changes: [{c,r,prev,next}] }
+    // Entries: { type: 'jump', c1, r1, mc, mr, c2, r2, srcEdited, midEdited } | { type: 'edit', changes: [{c,r,prev,next,prevEdited,nextEdited}] }
     let undoStack = [];
     let redoStack = [];
 
@@ -1109,20 +1174,19 @@
     let activeDemo = null; // { title, moves: [[c1,r1,c2,r2],...], index: 0, timer: null }
 
     // Visual animations
-    let jumpAnims = [];     // { c1, r1, mc, mr, c2, r2, t0, dur }
-    let popAnims = [];      // { c, r, t0, dur }
+    let jumpAnims = [];     // { c1, r1, mc, mr, c2, r2, isEdited, t0, dur }
+    let popAnims = [];      // { c, r, isEdited, t0, dur }
     let floatTexts = [];    // { c, r, text, color, t0, dur }
     let animFrameId = null;
 
-    // Potential distance bucket counts for exact 15-digit Kahan summation
+    // Potential distance bucket counts for exact 60-digit BigInt summation
     const distCounts = new Int32Array(MAX_DIST);
     let lastDeltaInfo = null; // { delta, exactZero, label }
 
-    // Camera (world units = grid cells, with cell (c, r) occupying x:[c, c+1], y:[99-r, 100-r] so Row 100 is at y=0!)
-    // World y = (GRID_SIZE - 1 - r) -> r=99 (Row 100) is worldY=0..1, r=94 (Row 95) is worldY=5..6, r=0 (Row 1) is worldY=99..100.
+    // Camera (world units = grid cells, with cell (c, r) occupying x:[c, c+1], y:[199-r, 200-r] so Row 200 is at y=0!)
     const cam = {
       x: CENTER_COL + 0.5, // world X at viewport center
-      y: 7.5,              // world Y at viewport center (shows Row 100 down to ~Row 86)
+      y: 7.5,              // world Y at viewport center (shows Row 200 down to ~Row 186)
       cellPx: 38           // pixels per grid cell
     };
 
@@ -1137,6 +1201,7 @@
     const minimapImgData = mctx.createImageData(GRID_SIZE, GRID_SIZE);
 
     const hudMaxHeight = document.getElementById('hudMaxHeight');
+    const hudIntegrity = document.getElementById('hudIntegrity');
     const hudMoves = document.getElementById('hudMoves');
     const hudPegs = document.getElementById('hudPegs');
     const hudCoord = document.getElementById('hudCoord');
@@ -1151,6 +1216,8 @@
 
     const btnUndo = document.getElementById('btnUndo');
     const btnRedo = document.getElementById('btnRedo');
+    const btnFloatUndo = document.getElementById('btnFloatUndo');
+    const btnFloatRedo = document.getElementById('btnFloatRedo');
     const btnReset = document.getElementById('btnReset');
     const btnWeights = document.getElementById('btnWeights');
     const btnSound = document.getElementById('btnSound');
@@ -1221,6 +1288,25 @@
       gain.connect(ac.destination);
       osc.start(now);
       osc.stop(now + 0.1);
+    }
+
+    function playUndoSound() {
+      if (!soundEnabled) return;
+      const ac = getAudioCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(175, now + 0.065);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.075, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
     }
 
     function playMilestoneSound(height) {
@@ -1483,10 +1569,21 @@
       const deltaInfo = computeJumpDelta(c1, r1, mc, mr, c2, r2);
       lastDeltaInfo = deltaInfo;
 
-      // Update board
-      board[idx(c1, r1)] = 0;
-      board[idx(mc, mr)] = 0;
-      board[idx(c2, r2)] = 1;
+      // Track whether either participating soldier came from manual placement
+      const i1 = idx(c1, r1);
+      const im = idx(mc, mr);
+      const i2 = idx(c2, r2);
+      const srcEdited = pegEdited[i1];
+      const midEdited = pegEdited[im];
+      const dstEdited = (srcEdited || midEdited) ? 1 : 0;
+
+      // Update board & taint map
+      board[i1] = 0;
+      board[im] = 0;
+      board[i2] = 1;
+      pegEdited[i1] = 0;
+      pegEdited[im] = 0;
+      pegEdited[i2] = dstEdited;
 
       // Update distance buckets O(1)
       const d1 = manhattanToTarget(c1, r1);
@@ -1503,14 +1600,14 @@
       if (newH > maxHeightReached) maxHeightReached = newH;
 
       if (!opts.skipHistory) {
-        undoStack.push({ type: 'jump', c1, r1, mc, mr, c2, r2 });
+        undoStack.push({ type: 'jump', c1, r1, mc, mr, c2, r2, srcEdited, midEdited });
         redoStack.length = 0;
       }
 
       // Animations
       const now = performance.now();
-      jumpAnims.push({ c1, r1, mc, mr, c2, r2, t0: now, dur: 175 });
-      popAnims.push({ c: mc, r: mr, t0: now, dur: 260 });
+      jumpAnims.push({ c1, r1, mc, mr, c2, r2, isEdited: dstEdited === 1, t0: now, dur: 175 });
+      popAnims.push({ c: mc, r: mr, isEdited: midEdited === 1, t0: now, dur: 260 });
       if (showWeights) {
         floatTexts.push({
           c: c2,
@@ -1528,9 +1625,15 @@
         playMilestoneSound(newH);
         const label = CN_HEIGHTS[newH] || `+${newH}`;
         if (newH === 4) {
-          showToast(`已到達第「四」行（第 199 列）！這是康威證明能到達的最高極限！`, 3800);
+          if (hasEditedAboveBaseline) {
+            showToast(`到達第「四」行（⚠ 曾於基準線上方手動擺放，非正式紀錄）`, 3800);
+          } else if (hasUsedEdit) {
+            showToast(`到達第「四」行（✎ 本局曾使用手動擺放，已註記）`, 3800);
+          } else {
+            showToast(`已到達第「四」行（第 199 列）！這是康威證明能到達的最高極限！`, 3800);
+          }
         } else if (newH === 5) {
-          showToast(`到達第「五」行目標線！（沙盒模式）`, 3200);
+          showToast(`到達第「五」行目標線！（⚠ 僅沙盒擺放可達成，本局已註記手動擺放）`, 4200);
         } else {
           showToast(`突破第「${label}」行（基準線上方 +${newH} 格）！`, 2200);
         }
@@ -1564,20 +1667,37 @@
       redoStack.push(entry);
 
       if (entry.type === 'jump') {
-        board[idx(entry.c2, entry.r2)] = 0;
-        board[idx(entry.c1, entry.r1)] = 1;
-        board[idx(entry.mc, entry.mr)] = 1;
+        const i1 = idx(entry.c1, entry.r1);
+        const im = idx(entry.mc, entry.mr);
+        const i2 = idx(entry.c2, entry.r2);
+        board[i2] = 0;
+        board[i1] = 1;
+        board[im] = 1;
+        pegEdited[i2] = 0;
+        pegEdited[i1] = entry.srcEdited || 0;
+        pegEdited[im] = entry.midEdited || 0;
         moveCount = Math.max(0, moveCount - 1);
         if (activeDemo && activeDemo.index > 0) activeDemo.index--;
+        // Highlight the restored peg so the user clearly sees the undone step
+        if (mode === 'play') {
+          selectedCell = { c: entry.c1, r: entry.r1 };
+          validTargets = getValidJumps(entry.c1, entry.r1);
+        } else {
+          selectedCell = null;
+          validTargets = [];
+        }
       } else if (entry.type === 'edit') {
         for (let i = entry.changes.length - 1; i >= 0; i--) {
           const ch = entry.changes[i];
-          board[idx(ch.c, ch.r)] = ch.prev;
+          const cellIdx = idx(ch.c, ch.r);
+          board[cellIdx] = ch.prev;
+          pegEdited[cellIdx] = ch.prevEdited || 0;
         }
+        selectedCell = null;
+        validTargets = [];
       }
 
-      selectedCell = null;
-      validTargets = [];
+      playUndoSound();
       lastDeltaInfo = null;
       recomputeDistBuckets();
       if (autoTargetCol) {
@@ -1588,6 +1708,7 @@
         }
       }
       updateUI();
+      updateDemoUI();
       updateMinimap();
       requestRender();
     }
@@ -1599,14 +1720,22 @@
       undoStack.push(entry);
 
       if (entry.type === 'jump') {
-        board[idx(entry.c1, entry.r1)] = 0;
-        board[idx(entry.mc, entry.mr)] = 0;
-        board[idx(entry.c2, entry.r2)] = 1;
+        const i1 = idx(entry.c1, entry.r1);
+        const im = idx(entry.mc, entry.mr);
+        const i2 = idx(entry.c2, entry.r2);
+        board[i1] = 0;
+        board[im] = 0;
+        board[i2] = 1;
+        pegEdited[i1] = 0;
+        pegEdited[im] = 0;
+        pegEdited[i2] = (entry.srcEdited || entry.midEdited) ? 1 : 0;
         moveCount++;
         if (activeDemo && activeDemo.index < activeDemo.moves.length) activeDemo.index++;
       } else if (entry.type === 'edit') {
         for (const ch of entry.changes) {
-          board[idx(ch.c, ch.r)] = ch.next;
+          const cellIdx = idx(ch.c, ch.r);
+          board[cellIdx] = ch.next;
+          pegEdited[cellIdx] = ch.nextEdited || 0;
         }
       }
 
@@ -1615,6 +1744,7 @@
       lastDeltaInfo = null;
       recomputeDistBuckets();
       updateUI();
+      updateDemoUI();
       updateMinimap();
       requestRender();
     }
@@ -1687,6 +1817,10 @@
       stopDemoPlayback();
       currentPreset = name;
       board.fill(0);
+      pegEdited.fill(0);
+      hasUsedEdit = false;
+      hasEditedAboveBaseline = false;
+      editChangeCount = 0;
       undoStack = [];
       redoStack = [];
       moveCount = 0;
@@ -1881,8 +2015,31 @@
       hudMoves.textContent = moveCount.toLocaleString();
       hudPegs.textContent = pegCount.toLocaleString();
 
-      btnUndo.disabled = undoStack.length === 0;
-      btnRedo.disabled = redoStack.length === 0;
+      // Integrity / Anti-cheat status badge
+      hudIntegrity.className = 'integrity-badge';
+      if (hasEditedAboveBaseline) {
+        hudIntegrity.classList.add('sandbox');
+        hudIntegrity.textContent = `⚠ 已擺放過（基準線上方 · 非正式）`;
+        hudIntegrity.title = `本局曾使用手動擺放共 ${editChangeCount} 次，且包含基準線上方，非正式紀錄（重置可清除）`;
+      } else if (hasUsedEdit) {
+        hudIntegrity.classList.add('edited');
+        hudIntegrity.textContent = `✎ 已擺放過（${editChangeCount} 次）`;
+        hudIntegrity.title = `本局曾使用手動擺放共 ${editChangeCount} 次（重置可清除）`;
+      } else {
+        hudIntegrity.classList.add('clean');
+        hudIntegrity.textContent = '✓ 原盤無擺放';
+        hudIntegrity.title = '本局尚未使用手動擺放功能';
+      }
+
+      const undoCount = undoStack.length;
+      const redoCount = redoStack.length;
+      const undoLabel = undoCount > 0 ? `↩ 復原上一步 (${undoCount})` : '↩ 復原上一步';
+      btnUndo.disabled = undoCount === 0;
+      btnRedo.disabled = redoCount === 0;
+      btnUndo.textContent = undoLabel;
+      btnFloatUndo.disabled = undoCount === 0;
+      btnFloatRedo.disabled = redoCount === 0;
+      btnFloatUndo.textContent = undoLabel;
 
       // Conway potential readout (60-digit exact BigInt fixed-point)
       const potFixed = computePotentialFixed();
@@ -2010,7 +2167,7 @@
       return 1 - Math.pow(1 - t, 3);
     }
 
-    function drawPeg(cx, cy, radius, isFrontier, alpha, pal, detailed) {
+    function drawPeg(cx, cy, radius, isFrontier, alpha, pal, detailed, isEdited = false) {
       ctx.save();
       ctx.globalAlpha = alpha;
       if (detailed && radius >= 5.5) {
@@ -2039,16 +2196,28 @@
           ctx.strokeStyle = pal.pegFrontierRim;
           ctx.stroke();
         }
+
+        // Distinct marker for manually placed / tainted pegs
+        if (isEdited) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * 0.22, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+        }
       } else if (radius >= 2.2) {
         // Fast crisp circle for medium zoomed-out view
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = isFrontier ? pal.pegFrontierFill : pal.pegFill;
+        ctx.fillStyle = isEdited ? '#38bdf8' : (isFrontier ? pal.pegFrontierFill : pal.pegFill);
         ctx.fill();
       } else {
         // Ultra-fast square fill for zoomed-out 200×200 overview (39,000 pegs at 60fps)
         const d = Math.max(1.2, radius * 1.9);
-        ctx.fillStyle = isFrontier ? pal.pegFrontierFill : pal.pegFill;
+        ctx.fillStyle = isEdited ? '#38bdf8' : (isFrontier ? pal.pegFrontierFill : pal.pegFill);
         ctx.fillRect(cx - d * 0.5, cy - d * 0.5, d, d);
       }
       ctx.restore();
@@ -2282,7 +2451,7 @@
           const cx = worldToScreen(c, wy).x + s * 0.5;
           // Slightly dim the soldier that will be jumped over on hover
           const willBeJumped = hoveredLanding && hoveredLanding.mc === c && hoveredLanding.mr === r;
-          drawPeg(cx, cy, pegRadius, isFrontier, willBeJumped ? 0.42 : 1, pal, detailed);
+          drawPeg(cx, cy, pegRadius, isFrontier, willBeJumped ? 0.42 : 1, pal, detailed, pegEdited[i] === 1);
         }
       }
 
@@ -2331,7 +2500,7 @@
           // Shrinking soldier
           if (p < 0.65) {
             const sp = p / 0.65;
-            drawPeg(cx, cy, pegRadius * (1 - sp * 0.7), a.r > BASELINE_ROW_IDX, 1 - sp, pal, detailed);
+            drawPeg(cx, cy, pegRadius * (1 - sp * 0.7), a.r > BASELINE_ROW_IDX, 1 - sp, pal, detailed, !!a.isEdited);
           }
           // Expanding ring
           ctx.save();
@@ -2355,12 +2524,13 @@
         const cx = p1.x + (p2.x - p1.x) * e + s * 0.5;
         const cy = p1.y + (p2.y - p1.y) * e + s * 0.5 - lift;
         const scale = 1 + Math.sin(p * Math.PI) * 0.16;
-        drawPeg(cx, cy, pegRadius * scale, a.r2 > BASELINE_ROW_IDX, 1, pal, true);
+        drawPeg(cx, cy, pegRadius * scale, a.r2 > BASELINE_ROW_IDX, 1, pal, true, !!a.isEdited);
       }
 
       // 13. Draw Dragged Soldier following cursor
       if (pointerState && pointerState.kind === 'drag-jump' && pointerState.moved) {
-        drawPeg(pointerState.curX, pointerState.curY - 4, pegRadius * 1.14, pointerState.srcR > BASELINE_ROW_IDX, 0.94, pal, true);
+        const dragEdited = pegEdited[idx(pointerState.srcC, pointerState.srcR)] === 1;
+        drawPeg(pointerState.curX, pointerState.curY - 4, pegRadius * 1.14, pointerState.srcR > BASELINE_ROW_IDX, 0.94, pal, true, dragEdited);
       }
 
       // 14. Draw Floating Potential Delta Labels
@@ -2384,7 +2554,7 @@
       }
       floatTexts = activeFloats;
 
-      // 15. Sticky Left Row Margin Labels (一、二、三、四、五 + 基準線95 + row numbers)
+      // 15. Sticky Left Row Margin Labels & Anti-Cheat Canvas Stamp
       drawRulers(pal, boardTL, boardBR, baselineScreenY, s);
 
       ctx.restore();
@@ -2409,7 +2579,7 @@
       ctx.textAlign = insideMargin ? 'center' : 'right';
       ctx.textBaseline = 'middle';
 
-      // Draw 一、二、三、四、五 for Rows 96..100 (wy = 4..0)
+      // Draw 一、二、三、四、五 for Rows 196..200 (wy = 4..0)
       if (s >= 11) {
         for (let h = 1; h <= 5; h++) {
           const wy = 5 - h;
@@ -2454,6 +2624,41 @@
         }
       }
 
+      // Direct tamper-evident canvas stamp whenever Edit mode was used in this run
+      if (hasUsedEdit) {
+        const stampText = hasEditedAboveBaseline
+          ? `⚠ 本局曾於基準線上方手動擺放（作弊／沙盒註記 · ${editChangeCount} 次）`
+          : `✎ 本局曾使用擺放功能（自訂盤面註記 · ${editChangeCount} 次）`;
+        ctx.font = '700 12px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        const tw = ctx.measureText(stampText).width;
+        const padX = 10;
+        const boxW = tw + padX * 2;
+        const boxH = 26;
+        const bx = Math.max(12, viewW - boxW - 14);
+        const by = 12;
+
+        ctx.fillStyle = hasEditedAboveBaseline
+          ? (isLightMode() ? 'rgba(220, 38, 38, 0.14)' : 'rgba(185, 28, 28, 0.85)')
+          : (isLightMode() ? 'rgba(217, 119, 6, 0.14)' : 'rgba(146, 64, 14, 0.85)');
+        ctx.strokeStyle = hasEditedAboveBaseline ? '#f87171' : '#fbbf24';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(bx, by, boxW, boxH, 7);
+        } else {
+          ctx.rect(bx, by, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isLightMode()
+          ? (hasEditedAboveBaseline ? '#991b1b' : '#92400e')
+          : (hasEditedAboveBaseline ? '#fee2e2' : '#fef3c7');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stampText, bx + padX, by + boxH * 0.5);
+      }
+
       ctx.restore();
     }
 
@@ -2489,10 +2694,29 @@
         showToast('預設僅能在基準線（第 195 列）及下方擺放棋子', 1900);
         return;
       }
-      const prev = board[idx(c, r)];
+      const cellIdx = idx(c, r);
+      const prev = board[cellIdx];
       if (prev === val) return;
-      board[idx(c, r)] = val;
-      changes.push({ c, r, prev, next: val });
+      const prevEdited = pegEdited[cellIdx];
+      const nextEdited = val === 1 ? 1 : 0;
+
+      board[cellIdx] = val;
+      pegEdited[cellIdx] = nextEdited;
+      changes.push({ c, r, prev, next: val, prevEdited, nextEdited });
+
+      // Mark tamper-evident run flags
+      const firstEdit = !hasUsedEdit;
+      hasUsedEdit = true;
+      editChangeCount++;
+      if (val === 1 && r > BASELINE_ROW_IDX) {
+        if (!hasEditedAboveBaseline) {
+          hasEditedAboveBaseline = true;
+          showToast('⚠ 已於基準線上方手動擺放棋子，本局已標記為沙盒／非正式紀錄', 3200);
+        }
+      } else if (firstEdit) {
+        showToast('✎ 已使用擺放功能，本局將全程顯示「已擺放過」註記', 2600);
+      }
+
       const d = manhattanToTarget(c, r);
       if (d < MAX_DIST) distCounts[d] += (val === 1 ? 1 : -1);
       pegCount += (val === 1 ? 1 : -1);
@@ -2839,6 +3063,8 @@
     modeEditBtn.addEventListener('click', () => setMode('edit'));
     btnUndo.addEventListener('click', undo);
     btnRedo.addEventListener('click', redo);
+    btnFloatUndo.addEventListener('click', undo);
+    btnFloatRedo.addEventListener('click', redo);
     btnReset.addEventListener('click', () => loadPreset(currentPreset));
 
     btnWeights.addEventListener('click', () => {
